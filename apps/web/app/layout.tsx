@@ -26,9 +26,17 @@ const wordmark = Newsreader({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://pact-rose-two.vercel.app"),
   title: "PACT — Buy together, spend less, guarantee execution",
   description:
     "Autonomous buyer coalition escrow, ENS agent discovery, and SaucerSwap DeFi guardrails on Hedera.",
+  openGraph: {
+    siteName: "PACT",
+    type: "website",
+    title: "PACT: AI agents that buy together, guaranteed",
+    description: "Buyer agents pool funds in escrow on Hedera, an underwriter guarantees delivery, and every decision is logged on HCS.",
+  },
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

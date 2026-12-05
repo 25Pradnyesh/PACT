@@ -64,7 +64,7 @@ New to any of these terms? Read [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md) fir
 |---|---|---|---|
 | D1 | ✅ Vercel project | **YOU** (2 clicks) + CC | Import the GitHub repo in Vercel, root `apps/web`. CC gives you the list of env vars to paste (all public, no keys). |
 | D2 | ✅ Production deploy (https://pact-rose-two.vercel.app) | CC | Open the live URL in a private window on phone and desktop. Every link must work. |
-| D3 | 🟡 Fresh-run script + 3 rehearsals | CC | `pnpm scenario all` built; rehearsals pending. One command that runs all 3 scenarios in a row, so the video uses fresh data. |
+| D3 | ✅ Fresh-run script + 3 rehearsals | CC | `pnpm scenario all` ran clean on escrow v2 (HCS #119–174, Sat night). One command that runs all 3 scenarios in a row, so the video uses fresh data. |
 
 ## Phase E: Submission (Sun 13:30–18:30, **code freeze 13:30**)
 

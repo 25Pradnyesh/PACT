@@ -5,7 +5,7 @@ import { DataSourceBanner } from "@/components/data-source-banner";
 import { PageHeader } from "@/components/pact/page-header";
 import { AgentAvatar, Panel, Pill, TextLink } from "@/components/pact/ui";
 import { formatUsdc } from "@/lib/format";
-import { savingsLabel, shortId, STATE_LABEL } from "@/lib/pact-data";
+import { realizedSavings, shortId, STATE_LABEL } from "@/lib/pact-data";
 import { usePactData } from "@/lib/use-pact-data";
 
 export function MarketView() {
@@ -13,14 +13,13 @@ export function MarketView() {
   const { coalition, quotes, agents, coalitions } = data;
   const baselines = quotes.filter((q) => q.kind === "baseline");
   const demand = baselines.reduce((sum, q) => sum + q.priceUsdc, 0n);
-  const savings = coalition.economics?.netSavingsUsdc ?? 0n;
-  const saved = savingsLabel(coalition.state);
+  const saved = realizedSavings(coalitions);
   const buyers = agents.filter((a) => a.role === "buyer");
   const underwriters = agents.filter((a) => a.role === "underwriter").length;
 
   const stats = [
     { value: formatUsdc(demand), label: "Total demand", green: false },
-    { value: formatUsdc(savings), label: saved.realized ? (data.live ? "Net savings, latest run" : "Net savings (demo)") : "Projected savings (latest run, not realized)", green: saved.realized },
+    { value: formatUsdc(saved.totalUsdc), label: `Saved by buyers across ${saved.settled} settled ${saved.settled === 1 ? "coalition" : "coalitions"}`, green: saved.totalUsdc > 0n },
     { value: String(coalitions.length), label: coalitions.length === 1 ? "Coalition on record" : "Coalitions on record", green: false },
     { value: String(underwriters), label: underwriters === 1 ? "Underwriter" : "Underwriters", green: false },
   ];
