@@ -11,7 +11,8 @@
     "contracts:compile": "pnpm --filter @pact/contracts compile",
     "contracts:test": "pnpm --filter @pact/contracts test",
     "gate": "pnpm --filter @pact/agents gate",
-    "scenario": "pnpm --filter @pact/agents scenario"
+    "scenario": "pnpm --filter @pact/agents scenario",
+    "bridge": "node scripts/bridge-status.mjs"
   },
   "devDependencies": {
     "typescript": "5.9.3"
