@@ -25,6 +25,9 @@ export function CoalitionView() {
   const state = STATE_LABEL[coalition.state];
   const eco = coalition.economics;
   const savings = savingsLabel(coalition.state);
+  // Each coalition names the escrow it was created in, so older runs keep reading the older contract.
+  const created = data.feed.find((f) => f.message.type === "COALITION_CREATED")?.message;
+  const escrow = created?.type === "COALITION_CREATED" ? created.data.escrow : undefined;
 
   const n = coalition.members.length;
   const height = n * ROW + (n - 1) * GAP;
@@ -111,7 +114,7 @@ export function CoalitionView() {
             <span className="font-heading text-[18px]">{savings.label}</span>
             <span className="font-heading text-[22px] tabular-nums">{eco ? formatUsdc(eco.netSavingsUsdc) : "Pending"}</span>
           </div>
-          {data.live ? <EscrowCheck coalitionId={coalition.id} hcsState={coalition.state} /> : null}
+          {data.live ? <EscrowCheck escrow={escrow} coalitionId={coalition.id} hcsState={coalition.state} /> : null}
         </Panel>
       </div>
 

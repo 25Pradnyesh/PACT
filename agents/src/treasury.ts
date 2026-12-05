@@ -1,18 +1,12 @@
 import { Hbar, Status, StatusError, TokenAssociateTransaction, TokenId, TransferTransaction, ReceiptStatusError } from "@hashgraph/sdk";
-import { allocate, guardrails, type GuardrailResult, type SwapQuote, type TreasuryPolicy } from "@pact/core";
+import { allocate, guardrails, TREASURY_POLICY, type GuardrailResult, type SwapQuote } from "@pact/core";
 import { encodeFunctionData, parseAbi, parseEventLogs, type Address } from "viem";
 import { publicClient, tinybarToWeibar, walletFor, weibarToTinybar } from "./lib/chain.js";
 import { need } from "./lib/env.js";
 import { roleClient } from "./lib/hedera.js";
 import { SS, pathOutReversed, quoteHbarForUsdc, quoteHbarToUsdc } from "./lib/saucerswap.js";
 
-export const TREASURY_POLICY: TreasuryPolicy = {
-  maxSlippageBps: 100, // 1%
-  maxQuoteAgeMs: 30_000,
-  minSavingsUsdc: 2_000_000n, // 2 USDC
-  reserveFloorTinybar: 5n * 100_000_000n, // keep ≥ 5 HBAR for gas
-  maxAmountInTinybar: 50n * 100_000_000n, // never swap > 50 HBAR in one go
-};
+export { TREASURY_POLICY };
 
 const POOL_FEE_BPS = 30n; // 0.3% tier
 
@@ -117,11 +111,17 @@ export async function executeSwap(plan: SwapPlan, capTinybar: bigint, deadlineSe
   if (r.status !== "success") throw new Error(`swap reverted: ${hash}`);
 
   const ev = parseEventLogs({ abi: poolSwapEvent, logs: r.logs, eventName: "Swap" })[0];
-  if (!ev) return { hash, amountInTinybar: maxIn, amountOutUsdc: plan.quote.amountOutUsdc }; // conservative fallback
-  const { amount0, amount1 } = ev.args;
-  const amountInTinybar = amount0 > 0n ? amount0 : amount1; // positive = into pool (WHBAR, 8 dec)
-  const amountOutUsdc = amount0 < 0n ? -amount0 : -amount1;
-  return { hash, amountInTinybar, amountOutUsdc };
+  return { hash, ...swapAmounts(ev?.args, { amountInTinybar: maxIn, amountOutUsdc: plan.quote.amountOutUsdc }) };
+}
+
+/** Pool Swap deltas → amounts. Positive = into the pool (WHBAR, 8 dec), negative = out (USDC). Either token order. */
+export function swapAmounts(
+  ev: { amount0: bigint; amount1: bigint } | undefined,
+  fallback: { amountInTinybar: bigint; amountOutUsdc: bigint },
+): { amountInTinybar: bigint; amountOutUsdc: bigint } {
+  if (!ev) return fallback; // conservative: assume the whole cap was spent
+  const { amount0, amount1 } = ev;
+  return { amountInTinybar: amount0 > 0n ? amount0 : amount1, amountOutUsdc: amount0 < 0n ? -amount0 : -amount1 };
 }
 
 /** Pay the supplier in USDC (HTS transfer, treasury signs). Returns Hedera tx id. */
@@ -140,14 +140,21 @@ export async function paySupplierUsdc(amountUsdc: bigint): Promise<string> {
   }
 }
 
-/** Return HBAR the treasury did not need, pro rata to buyer shares (one atomic multi-transfer). */
-export async function refundLeftover(leftoverTinybar: bigint, buyerIds: string[], weights: bigint[]): Promise<string | null> {
+/** Return HBAR (or, with `token`, that HTS token) pro rata to buyer shares, in one atomic multi-transfer. */
+export async function refundLeftover(leftoverTinybar: bigint, buyerIds: string[], weights: bigint[], token?: string): Promise<string | null> {
   if (leftoverTinybar <= 0n) return null;
+  if (token && leftoverTinybar > BigInt(Number.MAX_SAFE_INTEGER)) throw new Error("amount too large");
   const parts = allocate(leftoverTinybar, weights);
   const client = roleClient("TREASURY");
   try {
-    const tx = new TransferTransaction().addHbarTransfer(need("TREASURY_ID"), Hbar.fromTinybars((-leftoverTinybar).toString()));
-    buyerIds.forEach((id, i) => tx.addHbarTransfer(id, Hbar.fromTinybars(parts[i]!.toString())));
+    const tx = new TransferTransaction();
+    if (token) {
+      tx.addTokenTransfer(token, need("TREASURY_ID"), -Number(leftoverTinybar));
+      buyerIds.forEach((id, i) => tx.addTokenTransfer(token, id, Number(parts[i]!)));
+    } else {
+      tx.addHbarTransfer(need("TREASURY_ID"), Hbar.fromTinybars((-leftoverTinybar).toString()));
+      buyerIds.forEach((id, i) => tx.addHbarTransfer(id, Hbar.fromTinybars(parts[i]!.toString())));
+    }
     const resp = await tx.execute(client);
     await resp.getReceipt(client);
     return resp.transactionId.toString();

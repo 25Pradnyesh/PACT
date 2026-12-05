@@ -1,5 +1,14 @@
 // OWNER: Codex (Task C1). Implement per PRD.md §1 step 7 / §5. Signature is fixed.
-import type { GuardrailCheck, GuardrailContext, GuardrailResult } from "./types";
+import type { GuardrailCheck, GuardrailContext, GuardrailResult, TreasuryPolicy } from "./types";
+
+/** The treasury's hard limits. One copy: the agent enforces them and the site displays them. */
+export const TREASURY_POLICY: TreasuryPolicy = {
+  maxSlippageBps: 100, // 1%
+  maxQuoteAgeMs: 30_000,
+  minSavingsUsdc: 2_000_000n, // 2 USDC
+  reserveFloorTinybar: 5n * 100_000_000n, // keep at least 5 HBAR for gas
+  maxAmountInTinybar: 50n * 100_000_000n, // never swap more than 50 HBAR in one go
+};
 
 /**
  * Evaluate the 5 treasury guardrails in this fixed order:

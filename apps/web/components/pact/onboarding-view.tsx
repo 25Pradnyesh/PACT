@@ -1,11 +1,11 @@
 "use client";
 
 import { ExternalLink } from "lucide-react";
-import type { Role } from "@pact/core";
+import { TREASURY_POLICY, type Role } from "@pact/core";
 import { DataSourceBanner } from "@/components/data-source-banner";
 import { PageHeader } from "@/components/pact/page-header";
 import { AgentAvatar, Panel, PanelTitle, Pill, Row } from "@/components/pact/ui";
-import { formatUsdc } from "@/lib/format";
+import { formatHbar, formatUsdc } from "@/lib/format";
 import { hashscanTopicUrl } from "@/lib/hcs";
 import { shortId, STATE_LABEL } from "@/lib/pact-data";
 import { PUBLIC_AGENTS, PUBLIC_ENV } from "@/lib/public-env";
@@ -24,13 +24,14 @@ const ROLES: { sub: string; role: Role }[] = [
   { sub: "treasury", role: "treasury" },
 ];
 
-// Mirrors TREASURY_POLICY in agents/src/treasury.ts, the limits the treasury agent enforces.
+// The same limits the treasury agent enforces (TREASURY_POLICY in @pact/core).
+const P = TREASURY_POLICY;
 const GUARDRAILS = [
-  ["Price impact of the swap", "1% at most"],
-  ["Age of the price quote", "30 seconds at most"],
-  ["Savings left after the swap", "2 USDC at least"],
-  ["HBAR kept back for gas", "5 HBAR at least"],
-  ["Size of any one swap", "50 HBAR at most"],
+  ["Price impact of the swap", `${P.maxSlippageBps / 100}% at most`],
+  ["Age of the price quote", `${P.maxQuoteAgeMs / 1000} seconds at most`],
+  ["Savings left after the swap", `${formatUsdc(P.minSavingsUsdc)} at least`],
+  ["HBAR kept back for gas", `${formatHbar(P.reserveFloorTinybar)} at least`],
+  ["Size of any one swap", `${formatHbar(P.maxAmountInTinybar)} at most`],
 ] as const;
 
 const ENS_NAMES = ROLES.map(({ sub, role }) => ({ name: `${sub}.${PARENT}`, role }));
@@ -175,7 +176,7 @@ export function OnboardingView() {
                 ))}
               </dl>
               <p className="mt-2 text-[12px] text-ink-muted">
-                Configured in <Code>agents/src/treasury.ts</Code>. An AI advisor proposes each buy, but these limits keep a hard veto.
+                Configured in <Code>packages/core/src/guardrails.ts</Code>. An AI advisor proposes each buy, but these limits keep a hard veto.
               </p>
             </div>
           </div>

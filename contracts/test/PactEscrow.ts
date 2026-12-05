@@ -245,6 +245,22 @@ describe("PactEscrow", () => {
       await x.escrow.write.claimBreach([x.id]);
       assert.equal(await state(x), State.Breached);
     });
+
+    it("2 of 3 receipts then deadline → settles, one silent buyer cannot slash the underwriter", async () => {
+      const x = await setup();
+      await fundAll(x);
+      await x.escrow.write.execute([x.id], { account: x.treasury.account });
+      await x.escrow.write.confirmSupplierPaid([x.id, PAY_REF], { account: x.treasury.account });
+      await x.escrow.write.commitDelivery([x.id, HASH], { account: x.supplier.account });
+      await x.escrow.write.confirmReceipt([x.id, HASH], { account: x.buyers[0]!.account });
+      await x.escrow.write.confirmReceipt([x.id, HASH], { account: x.buyers[1]!.account });
+      await networkHelpers.time.increaseTo(x.params.deliveryDeadline + 1n);
+      await viem.assertions.balancesHaveChanged(x.escrow.write.claimBreach([x.id], { account: x.stranger.account }), [
+        { address: x.uw.account.address, amount: COLLATERAL + FEE },
+        { address: x.buyers[2]!.account.address, amount: 0n },
+      ]);
+      assert.equal(await state(x), State.Settled);
+    });
   });
 
   describe("abort flow (treasury never pays supplier)", () => {
@@ -296,6 +312,23 @@ describe("PactEscrow", () => {
       ]);
       assert.equal(await state(x), State.Expired);
       await viem.assertions.revertWithCustomError(x.escrow.write.expire([x.id]), x.escrow, "WrongState");
+    });
+
+    it("a recipient that refuses HBAR is credited for withdraw() and does not block the others", async () => {
+      const escrow = await viem.deployContract("PactEscrow");
+      const refuser = await viem.deployContract("Refuser");
+      const [orch, a, b, c, supplier, , treasury] = await viem.getWalletClients();
+      const now = BigInt(await networkHelpers.time.latest());
+      const id = keccak256(toHex(`refuser-${now}`));
+      await escrow.write.createCoalition(
+        [id, { buyers: [a!.account.address, b!.account.address, c!.account.address], shares: SHARES, supplier: supplier!.account.address, underwriter: refuser.address, treasury: treasury!.account.address, fundingDeadline: now + 3_600n, deliveryDeadline: now + 7_200n, minCollateral: MIN_COLLATERAL, maxFee: MAX_FEE }],
+        { account: orch!.account },
+      );
+      await escrow.write.deposit([id], { account: a!.account, value: SHARES[0] });
+      await refuser.write.underwrite([escrow.address, id, FEE], { value: COLLATERAL });
+      await networkHelpers.time.increaseTo(now + 3_601n);
+      await viem.assertions.balancesHaveChanged(escrow.write.expire([id]), [{ address: a!.account.address, amount: SHARES[0] }]);
+      assert.equal(await escrow.read.owed([refuser.address]), COLLATERAL);
     });
 
     it("cannot expire once executed", async () => {

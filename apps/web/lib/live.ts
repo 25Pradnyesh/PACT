@@ -13,6 +13,7 @@ import {
   type Role,
   type SupplierQuote,
   type SwapQuote,
+  TREASURY_POLICY,
 } from "@pact/core";
 import { formatHbar, formatUsdc } from "./format";
 import type { HcsEnvelope } from "./hcs";
@@ -23,8 +24,7 @@ export type HcsFeedEntry = Pick<HcsEnvelope, "sequenceNumber" | "message">;
 export type PublicAgents = Record<string, { id?: string; evm?: string }>;
 
 const ZERO: EvmAddress = "0x0000000000000000000000000000000000000000";
-// Mirrors TREASURY_POLICY in agents/src/treasury.ts, shown as the limit column.
-const POLICY = { maxSlippageBps: 100, maxQuoteAgeMs: 30_000, minSavingsUsdc: 2_000_000n, reserveFloorTinybar: 500_000_000n, maxAmountInTinybar: 5_000_000_000n };
+const POLICY = TREASURY_POLICY;
 const GUARDRAIL_ORDER: GuardrailName[] = ["slippage", "quoteAge", "minSavings", "reserve", "amountLimit"];
 
 export function toEvents(envelopes: HcsEnvelope[]): ProjectedEvent[] {
@@ -144,6 +144,7 @@ export function toSwapDecision(p: CoalitionProjection): { quote: SwapQuote; guar
     amountLimit: `${formatHbar(d.amountInTinybar)} <= ${formatHbar(POLICY.maxAmountInTinybar)} limit`,
   };
   const checks: GuardrailCheck[] = GUARDRAIL_ORDER.map((name) => ({ name, ok: !d.failures.includes(name), detail: detail[name] }));
+  if (d.failures.includes("fundedCap")) checks.push({ name: "fundedCap", ok: false, detail: `${formatHbar(d.amountInTinybar)} needed > pooled buyer funds` });
   return {
     quote: {
       dex: "saucerswap",

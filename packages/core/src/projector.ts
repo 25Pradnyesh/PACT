@@ -4,7 +4,7 @@ import {
   CoalitionState,
   type EconomicsResult,
   type EvidenceItem,
-  type GuardrailName,
+  type SwapFailure,
   type Hex32,
   type LedgerEntry,
   type LedgerUnit,
@@ -34,7 +34,7 @@ export interface CoalitionProjection {
     expectedOutUsdc: bigint;
     slippageBps: number;
     quoteAgeMs: number;
-    failures: GuardrailName[];
+    failures: SwapFailure[];
   }[];
   swap: { amountInTinybar: bigint; amountOutUsdc: bigint; txId: string | null } | null;
   supplierPaid: { amountUsdc: bigint; txId: string | null } | null;
