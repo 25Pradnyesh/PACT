@@ -30,5 +30,5 @@ for (const n of names) {
     console.error(`❌ gate ${n} failed: ${(e as Error).message}`);
   }
 }
-process.exit(failed ? 1 : 0);
+process.exitCode = failed ? 1 : 0; // not process.exit(): on Windows it can abort while fetch sockets close
 export {};

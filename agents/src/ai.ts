@@ -57,7 +57,10 @@ ${json(facts)}`;
     let out: z.infer<typeof schema> | null;
     let model: string;
     if (p === "gemini") {
-      ({ out, model } = await askGemini(prompt, ACTIONS[kind], schema));
+      // shortcut: one retry, the free tier occasionally times out or returns an off-schema reply
+      const ask = () => askGemini(prompt, ACTIONS[kind], schema).catch((e: Error) => (console.warn(`  ⚠ Gemini: ${e.message.slice(0, 120)}`), { out: null, model: GEMINI_MODEL }));
+      ({ out, model } = await ask());
+      if (!out) ({ out, model } = await ask());
     } else {
       client ??= new Anthropic();
       const res = await client.beta.messages.parse({
@@ -85,11 +88,12 @@ async function askGemini<S extends z.ZodType>(prompt: string, actions: readonly 
   const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`, {
     method: "POST",
     headers: { "content-type": "application/json", "x-goog-api-key": opt("GEMINI_API_KEY")! },
-    signal: AbortSignal.timeout(30_000),
+    signal: AbortSignal.timeout(45_000),
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: SYSTEM }] },
       contents: [{ role: "user", parts: [{ text: prompt }] }],
       generationConfig: {
+        thinkingConfig: { thinkingLevel: "low" }, // a short, numeric decision: keep latency down
         responseMimeType: "application/json",
         responseSchema: {
           type: "OBJECT",
@@ -102,7 +106,14 @@ async function askGemini<S extends z.ZodType>(prompt: string, actions: readonly 
   if (!res.ok) throw new Error(`Gemini HTTP ${res.status}: ${(await res.text()).slice(0, 120)}`);
   const body = (await res.json()) as { modelVersion?: string; candidates?: { content?: { parts?: { text?: string }[] } }[] };
   const text = body.candidates?.[0]?.content?.parts?.map((x) => x.text ?? "").join("") ?? "";
-  const parsed = schema.safeParse(JSON.parse(text || "null"));
+  let raw: unknown = null;
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    /* falls through to the schema check below */
+  }
+  const parsed = schema.safeParse(raw);
+  if (!parsed.success) console.warn(`  ⚠ Gemini reply rejected: ${text.slice(0, 120) || "(empty)"}`);
   return { out: parsed.success ? parsed.data : null, model: body.modelVersion ?? GEMINI_MODEL };
 }
 
