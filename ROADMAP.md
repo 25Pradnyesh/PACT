@@ -70,8 +70,8 @@ New to any of these terms? Read [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md) fir
 
 | # | Task | Owner | What it does / why it matters |
 |---|---|---|---|
-| E1 | ⬜ README | ChatGPT drafts, CC fact-checks | **Hedera requirement:** explain the architecture, setup and the agent's decision logic. Include the contract address, topic ID and ENS names. |
-| E2 | ⬜ Architecture diagram | CC (archify skill) | One picture: buyers → coalition → escrow → treasury swap → supplier → HCS evidence. |
+| E1 | ✅ README | ChatGPT drafts, CC fact-checks | **Hedera requirement:** explain the architecture, setup and the agent's decision logic. Include the contract address, topic ID and ENS names. |
+| E2 | ✅ Architecture diagram (Mermaid in README) | CC (archify skill) | One picture: buyers → coalition → escrow → treasury swap → supplier → HCS evidence. |
 | E3 | ⬜ Demo video, **2–4 min** | **YOU** (script from ChatGPT) | Problem (20 s) → live success run (90 s) → breach (30 s) → evidence screen (30 s) → close. ETHGlobal rejects videos under 2 or over 4 minutes. |
 | E4 | ⬜ ETHGlobal form | **YOU** + ChatGPT | Pick partner prizes: **Hedera** (Smartest DeFi Agent) + **ENS**. Paste the repo, live URL and video. |
 | E5 | ⬜ Final link check | **YOU** | Every link in the form opens in incognito. Submit by 18:30 IST. |
@@ -81,7 +81,7 @@ New to any of these terms? Read [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md) fir
 | Judging point | PACT today | Gap → task |
 |---|---|---|
 | **Required:** AI agent decides and executes ≥ 1 DeFi action on testnet | ✅ Treasury decides, then swaps on SaucerSwap (G2 live) | Agents are **rule-based**. Judges may expect an *AI*, so add **C7** |
-| **Required:** README with setup, architecture, how decisions are made | ⬜ | E1 |
+| **Required:** README with setup, architecture, how decisions are made | ✅ | E1 |
 | **Required:** video ≤ 5 min (ETHGlobal: 2–4 min) | ⬜ | E3 |
 | ➕ Reacts to live data | ✅ Live on-chain SaucerSwap quotes, re-quoted right before the swap | — |
 | ➕ Guardrails / spending limits | ✅ 5 guardrails + amount cap | — |

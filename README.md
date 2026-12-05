@@ -29,6 +29,21 @@ Video: _coming_
 
 ## How it works
 
+```mermaid
+flowchart LR
+  ENS["ENS on Sepolia<br/>agent subnames + records"] -. discovery .-> B
+  B["3 buyer agents"] -- "HBAR deposits" --> E["PactEscrow<br/>Hedera EVM"]
+  U["Underwriter agent"] -- "collateral + fee" --> E
+  E -- "pooled HBAR on execute" --> T["Treasury agent<br/>5 guardrails + AI advisor"]
+  T -- "HBAR to USDC" --> S["SaucerSwap V2"]
+  T -- "USDC via HTS" --> P["Supplier<br/>simulated"]
+  P -- "delivery hash" --> E
+  B -- "receipts by hash" --> E
+  B & U & T & P -- "every decision" --> H["HCS evidence topic"]
+  H -- "Mirror Node" --> W["Read-only website"]
+  E -- "state check" --> W
+```
+
 The operator runs the agents locally. Each agent signs its own transactions. The escrow holds HBAR and enforces the coalition's state transitions. The website reads the public log and escrow state and needs no backend server or database.
 
 1. Discover the agents through ENS and ensure the treasury and supplier are associated with USDC.
