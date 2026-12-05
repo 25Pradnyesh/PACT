@@ -37,8 +37,8 @@ const BUYER_ENVS = ["BUYER_A", "BUYER_B", "BUYER_C"] as const;
 const CHAIN_FEES_USDC = 100_000n; // ~0.1 USDC of gas, conservative
 const DEADLINES: Record<Scenario, { funding: bigint; delivery: bigint }> = {
   success: { funding: 600n, delivery: 1_200n },
-  breach: { funding: 240n, delivery: 360n },
-  expiry: { funding: 90n, delivery: 600n },
+  breach: { funding: 60n, delivery: 120n }, // steps 5-7 take ~80 s; the rest is waiting for the deadline
+  expiry: { funding: 45n, delivery: 600n },
 };
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));

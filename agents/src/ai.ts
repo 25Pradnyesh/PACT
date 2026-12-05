@@ -88,7 +88,7 @@ async function askGemini<S extends z.ZodType>(prompt: string, actions: readonly 
   const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`, {
     method: "POST",
     headers: { "content-type": "application/json", "x-goog-api-key": opt("GEMINI_API_KEY")! },
-    signal: AbortSignal.timeout(45_000),
+    signal: AbortSignal.timeout(20_000), // replies take ~5 s; worst case with the retry stays inside the breach deadlines
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: SYSTEM }] },
       contents: [{ role: "user", parts: [{ text: prompt }] }],
