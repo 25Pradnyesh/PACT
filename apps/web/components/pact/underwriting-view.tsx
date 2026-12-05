@@ -65,6 +65,7 @@ export function UnderwritingView() {
       <PageHeader
         title="Underwriting & execution"
         description="The underwriter bonds the purchase, the treasury swaps HBAR for USDC behind five guardrails, and every step lands on Hedera."
+        art="execution"
       />
       <div className="mb-5">
         <DataSourceBanner status={status} />

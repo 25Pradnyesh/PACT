@@ -25,6 +25,7 @@ const ROLE_PILLS: Record<Role, { label: string; tone: PillTone }> = {
 };
 
 function AgentCard({ agent, data }: { agent: AgentIdentity; data: PactData }) {
+  const buyerIndex = data.agents.filter((a) => a.role === "buyer").findIndex((a) => a.ensName === agent.ensName);
   const { ensName, role, hederaAccountId, evmAddress, endpoint, resolvedFromEns } = agent;
   const { coalition, quotes, live } = data;
   const rolePill = ROLE_PILLS[role];
@@ -36,7 +37,7 @@ function AgentCard({ agent, data }: { agent: AgentIdentity; data: PactData }) {
   return (
     <Panel className="flex flex-col" data-origin={resolvedFromEns ? "real" : "simulated"}>
       <div className="flex items-start justify-between gap-3">
-        <AgentAvatar role={role} />
+        <AgentAvatar role={role} index={Math.max(buyerIndex, 0)} />
         <Pill tone={rolePill.tone}>{rolePill.label}</Pill>
       </div>
       <h2 className="mt-3 font-heading text-[17px] wrap-anywhere text-ink">{ensName}</h2>
@@ -124,7 +125,7 @@ export function AgentsView() {
       <PageHeader
         title="Agents"
         description="Discover buyers, suppliers, underwriters and the treasury, identified by ENS, with their budgets and resolution status."
-        flowers
+        art="agents"
       />
       <div className="mb-5">
         <DataSourceBanner status={data.status} />

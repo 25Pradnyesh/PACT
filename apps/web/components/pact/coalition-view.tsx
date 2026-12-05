@@ -27,7 +27,8 @@ export function CoalitionView() {
   const height = n * ROW + (n - 1) * GAP;
   const mid = height / 2;
 
-  const next = step < 3 ? { href: "/underwriting", label: "Review bond & execution" } : { href: "/activity", label: "See settlement & audit" };
+  const q = data.live ? `?id=${coalition.id}` : "";
+  const next = step < 3 ? { href: `/underwriting${q}`, label: "Review bond & execution" } : { href: `/activity${q}`, label: "See settlement & audit" };
 
   return (
     <>
@@ -52,11 +53,11 @@ export function CoalitionView() {
         <Panel className="flex items-center overflow-x-auto bg-transparent">
           <div className="grid min-w-[440px] flex-1 grid-cols-[minmax(0,auto)_minmax(60px,1fr)_auto] items-center">
             <ul className="flex flex-col" style={{ gap: GAP }}>
-              {coalition.members.map((m) => {
+              {coalition.members.map((m, mi) => {
                 const budget = baselines.filter((q) => q.forBuyer === m.ensName).reduce((s, q) => s + q.priceUsdc, 0n);
                 return (
                   <li key={m.ensName} className="flex items-center gap-3" style={{ height: ROW }}>
-                    <AgentAvatar role="buyer" />
+                    <AgentAvatar role="buyer" index={mi} />
                     <div className="min-w-0">
                       <p className="truncate text-[14px] font-semibold text-ink">{m.ensName}</p>
                       <p className="text-[12px] text-ink-muted tabular-nums">
@@ -136,7 +137,7 @@ export function CoalitionView() {
             );
           })}
         </ol>
-        <ActionLink href={next.href} className="self-start xl:self-auto">
+        <ActionLink href={next.href} external={data.live} className="self-start xl:self-auto">
           {next.label}
         </ActionLink>
       </div>

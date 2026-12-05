@@ -44,7 +44,7 @@
   --color-ring: var(--ring);
 
   /* Typography */
-  --font-sans: var(--font-public-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
   --font-heading: var(--font-display), ui-serif, Georgia, serif;
   --font-wordmark: var(--font-wordmark-face), ui-serif, Georgia, serif;
@@ -58,22 +58,22 @@
 
 :root {
   /* Cream + cobalt: paper=page, surface=card, ink=text, engrave=hairline, note=savings, seal=negative, brand=orange action, cobalt=sidebar */
-  --paper: #F4EEE1;
-  --ink: #1B1B18;
-  --ink-deep: #11110F;
-  --engrave: #DCD3BF;
-  --note: #2E7D32;
-  --note-soft: #E4EFD5;
-  --seal: #B42318;
-  --brand: #D13F22;
-  --brand-ink: #B8361C;
-  --surface: #FBF7EE;
-  --ink-muted: #5F5B50;
-  --cobalt: #1E3FD9;
-  --cobalt-deep: #1A35B8;
-  --forest: #1F5C3A;
-  --amber-soft: #F6E7BE;
-  --amber-ink: #7A4E00;
+  --paper: #FBF3E7;
+  --ink: #151915;
+  --ink-deep: #0E110E;
+  --engrave: #C9C4B8;
+  --note: #185321;
+  --note-soft: #E4EFCB;
+  --seal: #A62D29;
+  --brand: #C3340D; /* spec orange-accessible: white text passes AA */
+  --brand-ink: #A82C0A;
+  --surface: #FCF7ED;
+  --ink-muted: #5C6059;
+  --cobalt: #0140B7;
+  --cobalt-deep: #063589;
+  --forest: #185321;
+  --amber-soft: #FFF0C9;
+  --amber-ink: #87540B;
 
   --background: var(--paper);
   --foreground: var(--ink);
@@ -148,4 +148,27 @@
   a {
     text-underline-offset: 4px;
   }
+}
+
+/* Supplied seamless textures (PACT-Design-Assets-HD) */
+.pact-paper-textured {
+  background-color: var(--paper);
+  background-image: url("/pact/textures/paper-tile.webp");
+  background-size: 512px 512px;
+}
+.pact-cobalt-textured {
+  background-color: var(--cobalt);
+  background-image: url("/pact/textures/cobalt-tile.webp");
+  background-size: 512px 512px;
+}
+.pact-grain { position: relative; isolation: isolate; }
+.pact-grain::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: url("/pact/textures/grain-tile.png") repeat;
+  background-size: 512px 512px;
+  opacity: 0.38;
 }

@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { Fraunces, Geist_Mono, Instrument_Serif, Public_Sans } from "next/font/google";
+import { Geist_Mono, Inter, Newsreader } from "next/font/google";
 import "./globals.css";
 
-const publicSans = Public_Sans({
-  variable: "--font-public-sans",
+const inter = Inter({
+  variable: "--font-inter",
   subsets: ["latin"],
 });
 
@@ -12,16 +12,16 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-const display = Fraunces({
+const display = Newsreader({
   variable: "--font-display",
   subsets: ["latin"],
   weight: ["600"],
 });
 
-const wordmark = Instrument_Serif({
+const wordmark = Newsreader({
   variable: "--font-wordmark-face",
   subsets: ["latin"],
-  weight: "400",
+  weight: "600",
   style: "italic",
 });
 
@@ -35,9 +35,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${publicSans.variable} ${geistMono.variable} ${display.variable} ${wordmark.variable} h-full antialiased`}
+      className={`${inter.variable} ${geistMono.variable} ${display.variable} ${wordmark.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-paper text-ink">
+      <body className="pact-paper-textured min-h-full flex flex-col text-ink">
         {children}
       </body>
     </html>

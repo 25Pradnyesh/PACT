@@ -1,15 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Instrument_Serif } from "next/font/google";
-import { Landscape, SkyGrain } from "@/components/landing/landscape";
+import { HeroLandscape } from "@/components/landing/landscape";
 import "./landing.css";
-
-const wordmark = Instrument_Serif({
-  weight: "400",
-  style: "italic",
-  subsets: ["latin"],
-  variable: "--font-wordmark",
-});
 
 export const metadata: Metadata = {
   title: "PACT: AI agents that buy together, guaranteed",
@@ -36,10 +28,9 @@ const RULES = [
 
 export default function LandingPage() {
   return (
-    <div className={`landing ${wordmark.variable}`}>
+    <div className="landing">
       <header className="l-hero">
-        <SkyGrain className="l-grain" />
-        <Landscape className="l-landscape" />
+        <HeroLandscape className="l-landscape" priority />
 
         <div className="l-wrap l-nav">
           <nav aria-label="Sections" className="l-nav__links">
@@ -56,7 +47,7 @@ export default function LandingPage() {
 
         <div className="l-wrap l-hero__copy">
           <h1 className="l-hero__head">Buy together. Spend less. Guarantee execution.</h1>
-          <p className="l-hero__line">AI buyer agents pool funds in escrow on Hedera, and an underwriter insures delivery.</p>
+          <p className="l-hero__line">AI buyer agents pool funds in escrow on Hedera, and an underwriter posts collateral against non-delivery.</p>
           <Link className="l-btn" href="/market">Explore PACT</Link>
         </div>
       </header>
@@ -155,8 +146,7 @@ export default function LandingPage() {
         </section>
 
         <section className="l-close" aria-labelledby="close-title">
-          <SkyGrain className="l-grain" />
-          <Landscape className="l-landscape" />
+          <HeroLandscape className="l-landscape" />
           <div className="l-wrap l-close__copy">
             <h2 id="close-title" className="l-h2">Every step is on the public record</h2>
             <Link className="l-btn" href="/activity">See the evidence</Link>

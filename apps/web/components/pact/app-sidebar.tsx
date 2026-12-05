@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Activity, Home, ShieldCheck, UserRound, UsersRound, type LucideIcon } from "lucide-react";
+import { Activity, Home, Settings, ShieldCheck, UserRound, UsersRound, type LucideIcon } from "lucide-react";
 import { PUBLIC_AGENTS } from "@/lib/public-env";
 import { cn } from "@/lib/utils";
 
@@ -12,6 +12,7 @@ const NAV: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/agents", label: "Agents", icon: UserRound },
   { href: "/underwriting", label: "Underwriting", icon: ShieldCheck },
   { href: "/activity", label: "Activity", icon: Activity },
+  { href: "/onboarding", label: "Get started", icon: Settings },
 ];
 
 const short = (evm?: string) => (evm ? `${evm.slice(0, 6)}…${evm.slice(-4)}` : "Hedera testnet");
@@ -22,7 +23,7 @@ export function AppSidebar() {
   const treasury = PUBLIC_AGENTS.treasury;
 
   return (
-    <aside className="bg-cobalt text-white lg:sticky lg:top-0 lg:flex lg:h-dvh lg:w-[220px] lg:shrink-0 lg:flex-col">
+    <aside className="pact-cobalt-textured text-white lg:sticky lg:top-0 lg:flex lg:h-dvh lg:w-[220px] lg:shrink-0 lg:flex-col">
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2 px-5 py-4 lg:block lg:px-6 lg:pt-8 lg:pb-0">
         <Link
           href="/"
