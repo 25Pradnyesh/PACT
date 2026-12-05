@@ -4,8 +4,15 @@
 **Based on:** "PACT — Definitive PRD & Developer Handoff v1.0". This version cuts that spec down to what **one builder can ship in about 24 working hours**. Where they conflict, follow this file.
 
 **Deadlines (IST):**
-- Official: Sun 06-12 12:00 PM EST = **Sun 06-12 22:30 IST**. This comes from the PRD; check it yourself on the ETHGlobal page, because ethglobal.com blocks automated access.
-- Our target: **submit by 20:00 IST**, keeping 2.5 h as buffer.
+- ⚠️ **The official deadline is not confirmed. Sources conflict.** The original PRD says 12:00 PM EST (22:30 IST); Gemini's research says **09:00 AM EST = 19:30 IST**. Assume the earlier one until you see the countdown on your ETHGlobal Hacker Dashboard.
+- Our target: **submit by 18:30 IST Sun 06-12**, an hour before the earliest possible deadline.
+- **Video:** 2–4 min. ETHGlobal rejects anything outside that range.
+
+**Verified live on 2026-12-05:**
+- **SaucerSwap V2 testnet:** pool #91, WHBAR `0.0.15058` / USDC `0.0.5449`, fee 0.3%, about 27k USDC / 8.7k HBAR liquidity. QuoterV2 `0.0.1390002` gives 24 USDC ← ~12.24 HBAR. The router is `0.0.1414040` (`multicall[exactInput, refundETH]`).
+- **ENSv2 on Sepolia:** resolves with viem 2.58 (Universal Resolver `0xeEeE…EeEe`). Registering `.eth` names on Sepolia now costs testnet USDC/DAI.
+- **Hedera prizes:** Smartest DeFi Agent ($7k) is our target. Its requirements: an agent makes a real DeFi action, a README explains the decision logic, and the video shows a live decision plus execution. x402 ($6.5k) is not targeted.
+- **ENS prize** ($5k, "Best Integration of AI Agents with ENSv2"): needs meaningful ENSv2 use, names that resolve on Sepolia or mainnet, and **no hard-coded values** in the demo.
 
 ---
 
@@ -40,7 +47,7 @@ Three buyer agents (`buyer-a`, `buyer-b`, `buyer-c`) each need **1,000 market-da
    Execution happens only if `NetSavings ≥ minSavings`. Every input is published to HCS.
 5. **Fund.** Each buyer deposits its share in **HBAR** into `PactEscrow` (on Hedera EVM testnet).
 6. **Underwrite.** The underwriter agent checks the risk rules, posts **collateral** in HBAR and sets its fee.
-7. **Treasury DeFi action (the Smartest DeFi evidence).** The supplier settles only in **USDC**, so the treasury agent needs USDC.
+7. **Treasury DeFi action (the Smartest DeFi evidence).** The supplier settles only in **USDC** (`0.0.5449`), so the treasury agent needs USDC. It must associate that token with its account before swapping.
    - It refreshes a live **SaucerSwap** testnet quote and checks five guardrails: slippage ≤ max, quote age ≤ 30 s, NetSavings still ≥ min, reserve ≥ floor, amount ≤ limit.
    - Only if all pass does it swap HBAR→USDC and pay the supplier.
    - The decision inputs and result go to HCS.

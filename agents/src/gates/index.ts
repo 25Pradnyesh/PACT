@@ -8,9 +8,7 @@ const which = process.argv[2] ?? "all";
 
 const gates: Record<string, () => Promise<void>> = {
   hedera: async () => (await import("./hedera.js")).run(),
-  saucerswap: async () => {
-    throw new Error("G2 not implemented yet");
-  },
+  saucerswap: async () => (await import("./saucerswap.js")).run(),
   ens: async () => (await import("./ens.js")).run(),
 };
 
