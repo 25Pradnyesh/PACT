@@ -13,6 +13,7 @@
   --color-note: var(--note);
   --color-seal: var(--seal);
   --color-brass: var(--brass);
+  --color-brass-ink: var(--brass-ink);
   --color-surface: var(--surface);
   --color-ink-muted: var(--ink-muted);
 
@@ -58,6 +59,7 @@
   --note: #2F6B4F;
   --seal: #A23B2A;
   --brass: #B08D2E;
+  --brass-ink: #8A6D1E; /* brass as text: 4.6:1 on surface */
   --surface: #F7F9FB;
   --ink-muted: #4A5872;
 
@@ -91,6 +93,7 @@
   --note: #5BB086;
   --seal: #E57362;
   --brass: #D8B550;
+  --brass-ink: #D8B550;
   --surface: #16223A;
   --ink-muted: #A3B1C6;
 
@@ -123,6 +126,7 @@
     --note: #5BB086;
     --seal: #E57362;
     --brass: #D8B550;
+    --brass-ink: #D8B550;
     --surface: #16223A;
     --ink-muted: #A3B1C6;
 
@@ -184,5 +188,21 @@
   h3,
   .font-serif {
     font-optical-sizing: auto;
+  }
+}
+
+/* Browser surfaces carry the palette too */
+@layer base {
+  ::selection {
+    background: color-mix(in srgb, var(--brass) 35%, transparent);
+    color: var(--ink);
+  }
+  html {
+    accent-color: var(--ink);
+    caret-color: var(--ink);
+    scrollbar-color: var(--engrave) var(--paper);
+  }
+  a {
+    text-underline-offset: 4px;
   }
 }
