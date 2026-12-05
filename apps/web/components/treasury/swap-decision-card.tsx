@@ -44,7 +44,7 @@ export function SwapDecisionCard({ quote, guardrails }: SwapDecisionCardProps) {
         <div>
           <CardTitle>SaucerSwap approval slip</CardTitle>
           <p className="mt-1 text-[14px] text-ink-muted">
-            Pre-swap verification before converting HBAR to USDC.
+            Five checks the treasury runs before it swaps HBAR for USDC
           </p>
         </div>
 

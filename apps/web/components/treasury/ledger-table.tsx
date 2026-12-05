@@ -22,7 +22,7 @@ export function LedgerTable({ entries }: LedgerTableProps) {
         <div>
           <CardTitle>Treasury ledger</CardTitle>
           <p className="mt-1 text-[14px] text-ink-muted">
-            Every inflow and outflow reconciled with HCS and tagged by origin.
+            Every HBAR and USDC movement, matched to its HCS message and marked real or simulated
           </p>
         </div>
         <span className="shrink-0 text-[14px] text-ink-muted tabular-nums">

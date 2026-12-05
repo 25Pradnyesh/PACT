@@ -39,8 +39,12 @@ PACT's setup gives the 6 agents about 380 HBAR in total.
 In **PowerShell**, from `D:\PACT`:
 
 ```powershell
-Copy-Item .env.example .env
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 ```
+
+> ⚠️ Run this **once**. After `pnpm gate hedera`, `.env` holds the 6 generated agent keys. Copying over it wipes them, and those accounts (with their HBAR) are lost. Scripts also append every value they write to `.env.history` (git-ignored) as a backup.
+>
+> When pasting the key, check it starts with `0x`. A missing `0` gives `invalid private key … got object`.
 
 ```powershell
 notepad .env

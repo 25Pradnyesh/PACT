@@ -36,7 +36,7 @@ export function AgentCards({ agents, members }: AgentCardsProps) {
           </span>
         </div>
         <p className="text-[14px] text-ink-muted">
-          Identities resolved from Sepolia ENS text records.
+          Each agent looked up by its ENS name on Sepolia
         </p>
       </CardHeader>
 
