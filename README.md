@@ -101,7 +101,7 @@ HCS records each available model proposal as `AI_PROPOSAL`, with the decision, p
 
 **Hedera.** `PactEscrow` runs on the Hedera EVM and holds HBAR. The treasury swaps HBAR for USDC on SaucerSwap V2 and pays the supplier with a Hedera Token Service (HTS) transfer. Hedera Consensus Service (HCS) stores an ordered evidence log, from `INTENT` and `ECON_CHECK` through the swap, payment, and outcome. The site reads HCS messages from the Hedera Mirror Node and checks escrow state on-chain.
 
-**ENS.** Agents look up subnames such as `buyer-a.pactdemo.eth` on Sepolia. The text records `pact.role`, `pact.hedera`, and `description` provide the agent's role, Hedera account, and description. The site resolves the records in the browser. If a name fails to resolve, the agents use local config and the UI shows “From local config”. The runner rejects a resolved role or Hedera account that conflicts with its config. An ENS name identifies an agent. Honesty depends on the agent's actions.
+**ENS.** Agents look up subnames such as `buyer-a.pactdemo.eth` on Sepolia. The text records `pact.role`, `pact.hedera`, and `description` provide the agent's role, Hedera account, and description. The site resolves the records in the browser. `pactdemo.eth` is registered on ENSv2 Sepolia with its own PermissionedResolver and subregistry; `pnpm ens:register` reproduces the setup with plain MetaMask transactions. If a name fails to resolve, the agents use local config and the UI shows “From local config”. The runner rejects a resolved role or Hedera account that conflicts with its config. An ENS name identifies an agent. Honesty depends on the agent's actions.
 
 ## What is real vs simulated
 
