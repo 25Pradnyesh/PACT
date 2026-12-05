@@ -1,0 +1,14 @@
+packages:
+  - "packages/*"
+  - "contracts"
+  - "agents"
+  - "apps/*"
+
+allowBuilds:
+  esbuild: true
+  protobufjs: false
+  sharp: false
+  unrs-resolver: false
+
+minimumReleaseAgeExclude:
+  - viem@2.58.10

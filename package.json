@@ -1,0 +1,19 @@
+{
+  "name": "pact",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.4.1",
+  "scripts": {
+    "build": "pnpm -r build",
+    "test": "pnpm -r test",
+    "typecheck": "pnpm -r typecheck",
+    "dev": "pnpm --filter @pact/web dev",
+    "contracts:compile": "pnpm --filter @pact/contracts compile",
+    "contracts:test": "pnpm --filter @pact/contracts test",
+    "gate": "pnpm --filter @pact/agents gate",
+    "scenario": "pnpm --filter @pact/agents scenario"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3"
+  }
+}

@@ -29,3 +29,7 @@ Thumbs.db
 
 # local agent scratch
 .ai-bridge/runs/
+*.tsbuildinfo
+next-env.d.ts
+contracts/artifacts/
+contracts/types/
