@@ -6,7 +6,8 @@ import { EscrowCheck } from "@/components/pact/escrow-check";
 import { PageHeader } from "@/components/pact/page-header";
 import { ActionLink, AgentAvatar, Panel, Pill, Row } from "@/components/pact/ui";
 import { formatHbar, formatUsdc } from "@/lib/format";
-import { currentStep, shortId, STATE_LABEL, STEPS } from "@/lib/pact-data";
+import { CoalitionState } from "@pact/core";
+import { currentStep, savingsLabel, shortId, STATE_LABEL, STEPS } from "@/lib/pact-data";
 import { usePactData } from "@/lib/use-pact-data";
 import { cn } from "@/lib/utils";
 
@@ -23,6 +24,7 @@ export function CoalitionView() {
   const step = currentStep(coalition.state);
   const state = STATE_LABEL[coalition.state];
   const eco = coalition.economics;
+  const savings = savingsLabel(coalition.state);
 
   const n = coalition.members.length;
   const height = n * ROW + (n - 1) * GAP;
@@ -62,7 +64,7 @@ export function CoalitionView() {
                     <div className="min-w-0">
                       <p className="truncate text-[14px] font-semibold text-ink">{m.ensName}</p>
                       <p className="text-[12px] text-ink-muted tabular-nums">
-                        {formatUsdc(budget)} {m.deposited ? "deposited" : "pledged"}
+                        {formatUsdc(budget)} budget, {m.deposited ? "paid in" : coalition.state === CoalitionState.Expired ? "never paid in" : "not paid in yet"}
                       </p>
                     </div>
                   </li>
@@ -105,9 +107,9 @@ export function CoalitionView() {
             <Row label="Underwriter fee" value={formatHbar(coalition.underwriterFeeTinybar)} />
             <Row label="Total cost after fees" value={eco ? formatUsdc(eco.coalitionCostUsdc) : "Pending"} />
           </dl>
-          <div className="mt-3 flex items-baseline justify-between rounded-lg bg-note-soft px-4 py-3">
-            <span className="font-heading text-[18px] text-note">Net savings</span>
-            <span className="font-heading text-[22px] text-note tabular-nums">{eco ? formatUsdc(eco.netSavingsUsdc) : "Pending"}</span>
+          <div className={cn("mt-3 flex items-baseline justify-between gap-3 rounded-lg px-4 py-3", savings.realized ? "bg-note-soft text-note" : "bg-secondary text-ink-muted")}>
+            <span className="font-heading text-[18px]">{savings.label}</span>
+            <span className="font-heading text-[22px] tabular-nums">{eco ? formatUsdc(eco.netSavingsUsdc) : "Pending"}</span>
           </div>
           {data.live ? <EscrowCheck coalitionId={coalition.id} hcsState={coalition.state} /> : null}
         </Panel>

@@ -6,7 +6,7 @@ import { DataSourceBanner } from "@/components/data-source-banner";
 import { PageHeader } from "@/components/pact/page-header";
 import { Panel, PanelTitle, Pill, Row } from "@/components/pact/ui";
 import { formatHbar, formatUsdc } from "@/lib/format";
-import { shortId } from "@/lib/pact-data";
+import { savingsLabel, shortId } from "@/lib/pact-data";
 import { usePactData } from "@/lib/use-pact-data";
 import { cn } from "@/lib/utils";
 
@@ -42,6 +42,7 @@ export function ActivityView() {
   const data = usePactData();
   const { coalition, quotes, feed, evidence, coalitions } = data;
   const eco = coalition.economics;
+  const savings = savingsLabel(coalition.state);
   const group = quotes.find((q) => q.kind === "coalition");
   const lots = group?.lots ?? coalition.members.length;
   const outcome = OUTCOMES.find((o) => (o.states as readonly CoalitionState[]).includes(coalition.state));
@@ -104,8 +105,8 @@ export function ActivityView() {
               <Row label="Underwriter fee" value={formatHbar(coalition.underwriterFeeTinybar)} />
               <Row label="Total cost after fees" value={eco ? formatUsdc(eco.coalitionCostUsdc) : "Pending"} />
             </dl>
-            <div className="mt-3 flex items-baseline justify-between rounded-lg bg-note-soft px-4 py-3 text-note">
-              <span className="font-semibold">Net savings to buyers</span>
+            <div className={cn("mt-3 flex items-baseline justify-between gap-3 rounded-lg px-4 py-3", savings.realized ? "bg-note-soft text-note" : "bg-secondary text-ink-muted")}>
+              <span className="font-semibold">{savings.realized ? "Net savings to buyers" : savings.label}</span>
               <span className="font-heading text-[20px] tabular-nums">{eco ? formatUsdc(eco.netSavingsUsdc) : "Pending"}</span>
             </div>
           </Panel>

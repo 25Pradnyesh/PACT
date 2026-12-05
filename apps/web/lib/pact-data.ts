@@ -15,6 +15,13 @@ export const STATE_LABEL: Record<CoalitionState, { label: string; tone: PillTone
   [CoalitionState.Expired]: { label: "Expired", tone: "grey" },
 };
 
+/** Savings are only realized once a coalition settles; before that, or if it fails, they are a projection. */
+export function savingsLabel(state: CoalitionState): { label: string; realized: boolean } {
+  if (state === CoalitionState.Settled) return { label: "Net savings", realized: true };
+  if (state === CoalitionState.Breached || state === CoalitionState.Expired) return { label: "Projected savings, not realized", realized: false };
+  return { label: "Projected savings", realized: false };
+}
+
 export const STEPS = [
   { title: "Formation", note: "Buyers join" },
   { title: "Quote", note: "Group price" },
