@@ -1,8 +1,7 @@
 "use client";
 
 import type { AgentIdentity, Coalition, EvidenceItem, GuardrailResult, LedgerEntry, SupplierQuote, SwapQuote } from "@pact/core";
-import type { HcsFeedEntry } from "@/components/coalition/hcs-feed";
-import { minSavingsOf, RESERVE_FLOOR_TINYBAR, toAgents, toCoalition, toFeed, toQuotes, toSwapDecision, type LiveStatus } from "@/lib/live";
+import { minSavingsOf, RESERVE_FLOOR_TINYBAR, toAgents, toCoalition, toFeed, toQuotes, toSwapDecision, type HcsFeedEntry, type LiveStatus } from "@/lib/live";
 import { summarize, summarizeProjection, type CoalitionSummary } from "@/lib/pact-data";
 import { PUBLIC_AGENTS } from "@/lib/public-env";
 import { useLiveCoalition, useTreasuryBalances } from "@/lib/use-live-coalition";
