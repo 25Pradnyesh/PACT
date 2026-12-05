@@ -31,7 +31,7 @@ New to any of these terms? Read [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md) fir
 
 ---
 
-## Phase B: Go live on testnet 🔒 (Sat 09:30–11:00)
+## Phase B: Go live on testnet ✅ (Sat 09:30–11:00)
 
 | # | Task | Owner | What it does / why it matters |
 |---|---|---|---|
@@ -42,7 +42,7 @@ New to any of these terms? Read [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md) fir
 | B5 | ✅ `pnpm gate ens` | CC | All 6 agents pass (role and Hedera ID match `.env`). Scenario runs print `🟢 ENS`; the site shows 6 of 6 resolved. |
 | B6 | ✅ First **success** run | CC | **Done Sat 11:00:** coalition `0x68acbd…2fcf`, HCS #3–#25, net savings 5.32 USDC. Real escrow, real SaucerSwap swap, real USDC payment, real HCS log. **This is the core demo.** |
 | B7 | ✅ **Breach** run | CC | **Done:** coalition `0x5649c6e4…`, HCS #26–#48, with AI proposals. Supplier never delivers, so the underwriter's collateral is slashed to buyers. Proves "guaranteed execution". |
-| B8 | 🔒 **Expiry** run | **YOU** | Not on HCS yet (topic ends at #48): run `pnpm scenario expiry`. Only 2 of 3 buyers fund, so everyone is refunded. Proves nobody gets stuck. |
+| B8 | ✅ **Expiry** run | CC | Reference run HCS #49–62 on v1; again on v2 at HCS #161–174. Only 2 of 3 buyers fund, so everyone is refunded. |
 
 ---
 
