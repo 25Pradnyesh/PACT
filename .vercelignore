@@ -1,0 +1,7 @@
+# Never upload local secrets or the design source package
+.env
+.env.history
+.env.local
+**/.env.local
+PACT-Design-Assets-HD/
+**/node_modules
