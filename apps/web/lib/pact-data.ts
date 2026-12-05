@@ -55,6 +55,12 @@ export interface CoalitionSummary {
   netSavingsUsdc: bigint | null;
 }
 
+/** Net savings buyers actually got: settled coalitions only (breach and expiry deliver nothing to save on). */
+export function realizedSavings(list: CoalitionSummary[]): { totalUsdc: bigint; settled: number } {
+  const settled = list.filter((c) => c.state === CoalitionState.Settled);
+  return { totalUsdc: settled.reduce((s, c) => s + (c.netSavingsUsdc ?? 0n), 0n), settled: settled.length };
+}
+
 export function summarize(c: Coalition): CoalitionSummary {
   return { id: c.id, state: c.state, skuId: c.skuId, buyers: c.members.length, netSavingsUsdc: c.economics?.netSavingsUsdc ?? null };
 }

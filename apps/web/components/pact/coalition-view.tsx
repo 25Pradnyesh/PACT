@@ -57,7 +57,7 @@ export function CoalitionView() {
 
       <div className="grid gap-6 lg:grid-cols-[1.25fr_1fr]">
         <Panel className="flex items-center overflow-x-auto bg-transparent">
-          <div className="grid min-w-[440px] flex-1 grid-cols-[minmax(0,auto)_minmax(60px,1fr)_auto] items-center">
+          <div className="grid flex-1 grid-cols-1 items-center gap-4 sm:min-w-[440px] sm:grid-cols-[minmax(0,auto)_minmax(60px,1fr)_auto] sm:gap-0">
             <ul className="flex flex-col" style={{ gap: GAP }}>
               {coalition.members.map((m, mi) => {
                 const budget = baselines.filter((q) => q.forBuyer === m.ensName).reduce((s, q) => s + q.priceUsdc, 0n);
@@ -75,7 +75,7 @@ export function CoalitionView() {
               })}
             </ul>
 
-            <svg className="h-full w-full" viewBox={`0 0 100 ${height}`} preserveAspectRatio="none" aria-hidden="true" style={{ height }}>
+            <svg className="hidden h-full w-full sm:block" viewBox={`0 0 100 ${height}`} preserveAspectRatio="none" aria-hidden="true" style={{ height }}>
               {coalition.members.map((m, i) => {
                 const y = ROW / 2 + i * (ROW + GAP);
                 return (

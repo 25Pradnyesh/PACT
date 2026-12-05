@@ -28,7 +28,11 @@ All money amounts are integers in their smallest unit: micro-USDC (1 USDC = 1,00
 Write the rationale as one plain sentence under 200 characters that cites the deciding numbers in USDC or HBAR.`;
 
 // Gemini (free tier via Google AI Studio) wins when its key is set; else Claude; else rules only.
+// If Gemini fails, Claude is tried when its key is also set.
 const GEMINI_MODEL = opt("GEMINI_MODEL") || "gemini-flash-latest";
+const hasClaude = () => Boolean(opt("ANTHROPIC_API_KEY") || opt("ANTHROPIC_AUTH_TOKEN"));
+// shortcut: per-process breaker; once Gemini fails both tries it is skipped for the rest of the run.
+let geminiDown = false;
 const provider = (): "gemini" | "anthropic" | null =>
   opt("GEMINI_API_KEY") ? "gemini" : opt("ANTHROPIC_API_KEY") || opt("ANTHROPIC_AUTH_TOKEN") ? "anthropic" : null;
 
@@ -54,14 +58,19 @@ Decision: ${kind} (choose one of: ${ACTIONS[kind].join(", ")})
 Live data:
 ${json(facts)}`;
   try {
-    let out: z.infer<typeof schema> | null;
-    let model: string;
-    if (p === "gemini") {
+    let out: z.infer<typeof schema> | null = null;
+    let model = GEMINI_MODEL;
+    if (p === "gemini" && !geminiDown) {
       // shortcut: one retry, the free tier occasionally times out or returns an off-schema reply
       const ask = () => askGemini(prompt, ACTIONS[kind], schema).catch((e: Error) => (console.warn(`  ⚠ Gemini: ${e.message.slice(0, 120)}`), { out: null, model: GEMINI_MODEL }));
       ({ out, model } = await ask());
       if (!out) ({ out, model } = await ask());
-    } else {
+      if (!out) {
+        geminiDown = true;
+        console.warn(`  ⚠ Gemini unavailable, ${hasClaude() ? "using Claude" : "rules decide alone"} for the rest of this run`);
+      }
+    }
+    if (!out && (p === "anthropic" || hasClaude())) {
       client ??= new Anthropic();
       const res = await client.beta.messages.parse({
         model: AI_MODEL,
