@@ -1,0 +1,132 @@
+import { Hbar, Status, StatusError, TokenAssociateTransaction, TokenId, TransferTransaction, ReceiptStatusError } from "@hashgraph/sdk";
+import { allocate, guardrails, type GuardrailResult, type SwapQuote, type TreasuryPolicy } from "@pact/core";
+import { encodeFunctionData, parseAbi, type Address } from "viem";
+import { publicClient, tinybarToWeibar, walletFor, weibarToTinybar } from "./lib/chain.js";
+import { need } from "./lib/env.js";
+import { roleClient } from "./lib/hedera.js";
+import { SS, pathOutReversed, quoteHbarForUsdc, quoteHbarToUsdc } from "./lib/saucerswap.js";
+
+export const TREASURY_POLICY: TreasuryPolicy = {
+  maxSlippageBps: 100, // 1%
+  maxQuoteAgeMs: 30_000,
+  minSavingsUsdc: 2_000_000n, // 2 USDC
+  reserveFloorTinybar: 5n * 100_000_000n, // keep ≥ 5 HBAR for gas
+  maxAmountInTinybar: 50n * 100_000_000n, // never swap > 50 HBAR in one go
+};
+
+const POOL_FEE_BPS = 30n; // 0.3% tier
+
+/** Ensure an account is associated with the USDC token (idempotent). */
+export async function ensureUsdcAssociated(role: string): Promise<void> {
+  const client = roleClient(role);
+  try {
+    const tx = await new TokenAssociateTransaction().setAccountId(need(`${role}_ID`)).setTokenIds([TokenId.fromString(SS.usdc.id)]).execute(client);
+    await tx.getReceipt(client);
+    console.log(`  🔗 ${role} associated with USDC ${SS.usdc.id}`);
+  } catch (e) {
+    const status = (e as ReceiptStatusError | StatusError).status;
+    if (status === Status.TokenAlreadyAssociatedToAccount) return;
+    throw e;
+  } finally {
+    client.close();
+  }
+}
+
+export interface SwapPlan {
+  quote: SwapQuote;
+  spotUsdcPerHbar: bigint; // USDC micro per 1 HBAR
+  swapCostUsdc: bigint; // pool fee + price impact, valued in USDC
+}
+
+/** Fresh live quote for buying exactly `usdcOut`, plus slippage vs spot. */
+export async function planSwap(usdcOut: bigint): Promise<SwapPlan> {
+  const [needTinybar, spot] = await Promise.all([quoteHbarForUsdc(usdcOut), quoteHbarToUsdc(100_000_000n)]);
+  const idealTinybar = (usdcOut * 100_000_000n) / spot; // at spot price (spot already includes pool fee)
+  const impactBps = idealTinybar > 0n ? Number(((needTinybar - idealTinybar) * 10_000n) / idealTinybar) : 0;
+  const amountIn = (needTinybar * 10_100n) / 10_000n; // +1% headroom, unused HBAR is refunded
+  const swapCostUsdc = (usdcOut * POOL_FEE_BPS) / 10_000n + (usdcOut * BigInt(Math.max(impactBps, 0))) / 10_000n;
+  return {
+    spotUsdcPerHbar: spot,
+    swapCostUsdc,
+    quote: {
+      dex: "saucerswap",
+      route: [SS.whbar.id, SS.usdc.id],
+      amountInTinybar: amountIn,
+      amountOutUsdc: usdcOut,
+      minAmountOutUsdc: usdcOut,
+      expectedSlippageBps: Math.max(impactBps, 0),
+      fetchedAt: Date.now(),
+    },
+  };
+}
+
+export async function treasuryBalanceTinybar(): Promise<bigint> {
+  const evm = need("TREASURY_EVM") as Address;
+  return weibarToTinybar(await publicClient.getBalance({ address: evm }));
+}
+
+export function checkGuardrails(plan: SwapPlan, netSavingsUsdc: bigint, balanceTinybar: bigint): GuardrailResult {
+  return guardrails({ quote: plan.quote, now: Date.now(), policy: TREASURY_POLICY, netSavingsUsdc, treasuryBalanceTinybar: balanceTinybar });
+}
+
+const exactOutputAbi = parseAbi([
+  "struct ExactOutputParams { bytes path; address recipient; uint256 deadline; uint256 amountOut; uint256 amountInMaximum; }",
+  "function exactOutput(ExactOutputParams params) payable returns (uint256 amountIn)",
+  "function refundETH() payable",
+  "function multicall(bytes[] data) payable returns (bytes[] results)",
+]);
+
+/** Real SaucerSwap V2 swap: exact USDC out, capped HBAR in, unused HBAR refunded. Returns EVM tx hash. */
+export async function executeSwap(plan: SwapPlan): Promise<`0x${string}`> {
+  const wallet = walletFor("TREASURY");
+  const deadline = BigInt(Math.floor(Date.now() / 1000) + 180);
+  const swap = encodeFunctionData({
+    abi: exactOutputAbi,
+    functionName: "exactOutput",
+    args: [{ path: pathOutReversed(), recipient: wallet.account.address, deadline, amountOut: plan.quote.amountOutUsdc, amountInMaximum: plan.quote.amountInTinybar }],
+  });
+  const refund = encodeFunctionData({ abi: exactOutputAbi, functionName: "refundETH" });
+  const hash = await wallet.writeContract({
+    address: SS.swapRouter,
+    abi: exactOutputAbi,
+    functionName: "multicall",
+    args: [[swap, refund]],
+    value: tinybarToWeibar(plan.quote.amountInTinybar), // relay wants weibar
+    gas: 1_500_000n,
+  });
+  const r = await publicClient.waitForTransactionReceipt({ hash, timeout: 90_000 });
+  if (r.status !== "success") throw new Error(`swap reverted: ${hash}`);
+  return hash;
+}
+
+/** Pay the supplier in USDC (HTS transfer, treasury signs). Returns Hedera tx id. */
+export async function paySupplierUsdc(amountUsdc: bigint): Promise<string> {
+  if (amountUsdc > BigInt(Number.MAX_SAFE_INTEGER)) throw new Error("amount too large");
+  const client = roleClient("TREASURY");
+  try {
+    const tx = await new TransferTransaction()
+      .addTokenTransfer(SS.usdc.id, need("TREASURY_ID"), -Number(amountUsdc))
+      .addTokenTransfer(SS.usdc.id, need("SUPPLIER_ID"), Number(amountUsdc))
+      .execute(client);
+    await tx.getReceipt(client);
+    return tx.transactionId.toString();
+  } finally {
+    client.close();
+  }
+}
+
+/** Return HBAR the treasury did not need, pro rata to buyer shares (one atomic multi-transfer). */
+export async function refundLeftover(leftoverTinybar: bigint, buyerIds: string[], weights: bigint[]): Promise<string | null> {
+  if (leftoverTinybar <= 0n) return null;
+  const parts = allocate(leftoverTinybar, weights);
+  const client = roleClient("TREASURY");
+  try {
+    const tx = new TransferTransaction().addHbarTransfer(need("TREASURY_ID"), Hbar.fromTinybars((-leftoverTinybar).toString()));
+    buyerIds.forEach((id, i) => tx.addHbarTransfer(id, Hbar.fromTinybars(parts[i]!.toString())));
+    const resp = await tx.execute(client);
+    await resp.getReceipt(client);
+    return resp.transactionId.toString();
+  } finally {
+    client.close();
+  }
+}

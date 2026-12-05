@@ -1,4 +1,240 @@
-/** Usage: pnpm scenario <success|breach|expiry> — implemented after gates pass. */
-const name = process.argv[2];
-console.error(`scenario "${name ?? ""}" not implemented yet`);
-process.exit(1);
+/**
+ * PACT end-to-end scenario runner (PRD §1). Usage: pnpm scenario <success|breach|expiry>
+ *
+ * Every agent signs its own transactions with its own key. Every decision is published to HCS.
+ * Supplier prices + artifact are a SIMULATED fixture; escrow, swap, payments and HCS are REAL testnet actions.
+ */
+import { TINYBAR_PER_HBAR, allocate } from "@pact/core";
+import { keccak256, toHex } from "viem";
+import { BUYERS, UNDERWRITER_ENS, buyerDecides, planCoalition, underwriterDecides } from "./agents.js";
+import { publicClient, tinybarToWeibar, weibarToTinybar } from "./lib/chain.js";
+import { confirm, escrowAddress, escrowAs } from "./lib/escrow.js";
+import { need } from "./lib/env.js";
+import { EvidenceLog } from "./lib/hcs.js";
+import { resolveAll } from "./identity.js";
+import { artifactBytes, baselineQuote, coalitionQuote, sha256Hex32, SUPPLIER_ENS } from "./supplier.js";
+import {
+  TREASURY_POLICY,
+  checkGuardrails,
+  ensureUsdcAssociated,
+  executeSwap,
+  paySupplierUsdc,
+  planSwap,
+  refundLeftover,
+  treasuryBalanceTinybar,
+} from "./treasury.js";
+
+type Scenario = "success" | "breach" | "expiry";
+const scenario = process.argv[2] as Scenario;
+if (!["success", "breach", "expiry"].includes(scenario)) {
+  console.error("usage: pnpm scenario <success|breach|expiry>");
+  process.exit(2);
+}
+
+const TREASURY_ENS = "treasury.pactdemo.eth";
+const BUYER_ENVS = ["BUYER_A", "BUYER_B", "BUYER_C"] as const;
+const CHAIN_FEES_USDC = 100_000n; // ~0.1 USDC of gas, conservative
+const DEADLINES: Record<Scenario, { funding: bigint; delivery: bigint }> = {
+  success: { funding: 600n, delivery: 1_200n },
+  breach: { funding: 240n, delivery: 360n },
+  expiry: { funding: 90n, delivery: 600n },
+};
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const hbar = (t: bigint) => `${(Number(t) / 1e8).toFixed(4)} HBAR`;
+const usdc = (u: bigint) => `${(Number(u) / 1e6).toFixed(2)} USDC`;
+const chainNow = async () => (await publicClient.getBlock()).timestamp;
+
+async function waitUntilChainTime(t: bigint, label: string) {
+  for (;;) {
+    const now = await chainNow();
+    if (now > t) return;
+    console.log(`  ⏳ waiting ${t - now + 1n}s for ${label}…`);
+    await sleep(Number(t - now + 2n) * 1000 > 15_000 ? 15_000 : Number(t - now + 2n) * 1000);
+  }
+}
+
+async function main() {
+  const runId = `${scenario}-${Date.now()}`;
+  const coalitionId = keccak256(toHex(`pact-${runId}`));
+  const log = new EvidenceLog();
+  const base = (actor: string, origin: "real" | "simulated" = "real") => ({ coalitionId, correlationId: runId, actor, origin });
+  console.log(`\n▶ PACT scenario "${scenario}"  coalition ${coalitionId}\n  escrow ${escrowAddress()}  topic ${log.topicId}\n`);
+
+  try {
+    // 1 ── discovery via ENS
+    console.log("1. Discover agents (ENS, Sepolia)");
+    const agents = await resolveAll();
+    await Promise.all([ensureUsdcAssociated("TREASURY"), ensureUsdcAssociated("SUPPLIER")]);
+
+    // 2 ── intents + individual executable baselines
+    console.log("2. Intents and baseline quotes");
+    const baselines = BUYERS.map((b) => baselineQuote(b.ens));
+    for (const [i, b] of BUYERS.entries()) {
+      await log.publish({ ...base(b.ens), type: "INTENT", data: { skuId: "MKT-DATA-1K", lots: 1, maxBudgetUsdc: b.maxBudgetUsdc.toString() } });
+      await log.publish({ ...base(SUPPLIER_ENS, "simulated"), type: "BASELINE_QUOTE", data: { quoteId: baselines[i]!.id, forBuyer: b.ens, priceUsdc: baselines[i]!.priceUsdc.toString(), expiresAt: baselines[i]!.expiresAt } });
+    }
+    const cq = coalitionQuote(3);
+    await log.publish({ ...base(SUPPLIER_ENS, "simulated"), type: "COALITION_QUOTE", data: { quoteId: cq.id, lots: 3, priceUsdc: cq.priceUsdc.toString(), expiresAt: cq.expiresAt } });
+    console.log(`  baselines 3 × ${usdc(baselines[0]!.priceUsdc)}  coalition ${usdc(cq.priceUsdc)}`);
+
+    // 3 ── live swap quote → underwriter offer → economics
+    console.log("3. Price the coalition (live SaucerSwap quote, underwriter offer, net savings)");
+    const plan0 = await planSwap(cq.priceUsdc);
+    const exposure = plan0.quote.amountInTinybar;
+    const uwReserve = weibarToTinybar(await publicClient.getBalance({ address: agents.UNDERWRITER.evm }));
+    const offer = underwriterDecides(exposure, uwReserve - 5n * TINYBAR_PER_HBAR);
+    if (!offer.accepted) throw new Error(`underwriter declined: ${offer.reason}`);
+    const uwFeeUsdc = (offer.feeTinybar * plan0.spotUsdcPerHbar) / TINYBAR_PER_HBAR;
+    const { economics, sharesUsdc } = planCoalition({
+      baselines,
+      coalition: cq,
+      underwriterFeeUsdc: uwFeeUsdc,
+      swapCostUsdc: plan0.swapCostUsdc,
+      chainFeesUsdc: CHAIN_FEES_USDC,
+      minSavingsUsdc: TREASURY_POLICY.minSavingsUsdc,
+    });
+    console.log(`  swap need ${hbar(exposure)} · uw fee ${hbar(offer.feeTinybar)} (${usdc(uwFeeUsdc)}) · net savings ${usdc(economics.netSavingsUsdc)} → ${economics.pass ? "PASS" : "FAIL"}`);
+    await log.publish({
+      ...base("orchestrator.pactdemo.eth"),
+      type: "ECON_CHECK",
+      data: {
+        baselineTotalUsdc: economics.baselineTotalUsdc.toString(),
+        coalitionCostUsdc: economics.coalitionCostUsdc.toString(),
+        netSavingsUsdc: economics.netSavingsUsdc.toString(),
+        minSavingsUsdc: TREASURY_POLICY.minSavingsUsdc.toString(),
+        pass: economics.pass,
+      },
+    });
+    if (!economics.pass) throw new Error("coalition not economically favourable — no execution (by design)");
+
+    // 4 ── each buyer decides independently
+    console.log("4. Buyers decide");
+    BUYERS.forEach((b, i) => {
+      const d = buyerDecides(b, baselines[i]!, sharesUsdc[i]!);
+      console.log(`  ${d.join ? "✓" : "✗"} ${b.ens}: share ${usdc(d.shareUsdc)} — ${d.reason}`);
+      if (!d.join) throw new Error(`${b.ens} declined`);
+    });
+
+    // 5 ── create coalition on-chain
+    console.log("5. Create coalition escrow");
+    const totalTinybar = exposure + offer.feeTinybar;
+    const weights = baselines.map((b) => b.priceUsdc);
+    const sharesTinybar = allocate(totalTinybar, weights);
+    const now = await chainNow();
+    const fundingDeadline = now + DEADLINES[scenario].funding;
+    const deliveryDeadline = now + DEADLINES[scenario].delivery;
+    const createHash = await confirm(
+      await escrowAs("HEDERA_OPERATOR").write.createCoalition([
+        coalitionId,
+        {
+          buyers: [agents.BUYER_A.evm, agents.BUYER_B.evm, agents.BUYER_C.evm],
+          shares: [sharesTinybar[0]!, sharesTinybar[1]!, sharesTinybar[2]!],
+          supplier: agents.SUPPLIER.evm,
+          underwriter: agents.UNDERWRITER.evm,
+          treasury: agents.TREASURY.evm,
+          fundingDeadline,
+          deliveryDeadline,
+          minCollateral: offer.collateralTinybar,
+          maxFee: offer.feeTinybar,
+        },
+      ]),
+    );
+    await log.publish({ ...base("orchestrator.pactdemo.eth"), type: "COALITION_CREATED", data: { escrow: escrowAddress(), txId: createHash, fundingDeadline: Number(fundingDeadline) * 1000, deliveryDeadline: Number(deliveryDeadline) * 1000 } });
+
+    // 6 ── fund: buyers deposit, underwriter posts collateral
+    console.log("6. Fund");
+    const depositors = scenario === "expiry" ? BUYER_ENVS.slice(0, 2) : BUYER_ENVS;
+    for (const e of depositors) {
+      const i = BUYER_ENVS.indexOf(e);
+      const h = await confirm(await escrowAs(e).write.deposit([coalitionId], { value: tinybarToWeibar(sharesTinybar[i]!) }));
+      await log.publish({ ...base(agents[e].ensName), type: "DEPOSIT", data: { amountTinybar: sharesTinybar[i]!.toString(), txId: h } });
+      console.log(`  💰 ${agents[e].ensName} deposited ${hbar(sharesTinybar[i]!)}`);
+    }
+    if (scenario === "expiry") console.log(`  ✗ ${agents.BUYER_C.ensName} does not fund (scenario)`);
+    const uwHash = await confirm(await escrowAs("UNDERWRITER").write.underwrite([coalitionId, offer.feeTinybar], { value: tinybarToWeibar(offer.collateralTinybar) }));
+    await log.publish({ ...base(UNDERWRITER_ENS), type: "UNDERWRITE", data: { collateralTinybar: offer.collateralTinybar.toString(), feeTinybar: offer.feeTinybar.toString(), txId: uwHash } });
+    console.log(`  🛡 underwriter collateral ${hbar(offer.collateralTinybar)}, fee ${hbar(offer.feeTinybar)}`);
+
+    if (scenario === "expiry") {
+      console.log("7. Funding deadline passes → expire");
+      await waitUntilChainTime(fundingDeadline, "funding deadline");
+      const h = await confirm(await escrowAs("HEDERA_OPERATOR").write.expire([coalitionId]));
+      const refunded = sharesTinybar[0]! + sharesTinybar[1]! + offer.collateralTinybar;
+      await log.publish({ ...base("orchestrator.pactdemo.eth"), type: "EXPIRED", data: { refundedTinybar: refunded.toString(), txId: h } });
+      await log.publish({ ...base("orchestrator.pactdemo.eth"), type: "DISSOLVED", data: {} });
+      console.log(`\n✅ expiry: everyone refunded (${hbar(refunded)}), no double settlement`);
+      return;
+    }
+
+    // 7 ── treasury: fresh quote + guardrails, then execute + real swap
+    console.log("7. Treasury decides (fresh quote + 5 guardrails)");
+    const plan = await planSwap(cq.priceUsdc);
+    const fresh = planCoalition({ baselines, coalition: cq, underwriterFeeUsdc: uwFeeUsdc, swapCostUsdc: plan.swapCostUsdc, chainFeesUsdc: CHAIN_FEES_USDC, minSavingsUsdc: TREASURY_POLICY.minSavingsUsdc });
+    const pooled = totalTinybar - offer.feeTinybar;
+    const g = checkGuardrails(plan, fresh.economics.netSavingsUsdc, (await treasuryBalanceTinybar()) + pooled);
+    for (const c of g.checks) console.log(`  ${c.ok ? "✓" : "✗"} ${c.name}: ${c.detail}`);
+    await log.publish({
+      ...base(TREASURY_ENS),
+      type: "SWAP_DECISION",
+      data: {
+        approved: g.ok,
+        amountInTinybar: plan.quote.amountInTinybar.toString(),
+        expectedOutUsdc: plan.quote.amountOutUsdc.toString(),
+        slippageBps: plan.quote.expectedSlippageBps,
+        quoteAgeMs: Date.now() - plan.quote.fetchedAt,
+        failures: g.failures,
+      },
+    });
+    if (!g.ok) throw new Error(`treasury rejected swap: ${g.failures.join(", ")} — coalition will expire and refund`);
+    if (plan.quote.amountInTinybar > pooled) throw new Error("fresh quote needs more HBAR than pooled — abort");
+
+    await confirm(await escrowAs("TREASURY").write.execute([coalitionId]));
+    const before = await treasuryBalanceTinybar();
+    const swapHash = await executeSwap(plan);
+    const spent = before - (await treasuryBalanceTinybar());
+    await log.publish({ ...base(TREASURY_ENS), type: "SWAP_RESULT", data: { amountInTinybar: spent.toString(), amountOutUsdc: plan.quote.amountOutUsdc.toString(), txId: swapHash } });
+    console.log(`  🔁 swapped ${hbar(spent)} → ${usdc(plan.quote.amountOutUsdc)}  ${swapHash}`);
+
+    const payTx = await paySupplierUsdc(cq.priceUsdc);
+    await log.publish({ ...base(TREASURY_ENS), type: "SUPPLIER_PAID", data: { amountUsdc: cq.priceUsdc.toString(), txId: payTx } });
+    const leftover = pooled - spent;
+    const refundTx = await refundLeftover(leftover, BUYER_ENVS.map((e) => need(`${e}_ID`)), weights);
+    if (refundTx) console.log(`  ↩ refunded unused ${hbar(leftover)} to buyers (${refundTx})`);
+
+    // 8 ── delivery (or breach)
+    if (scenario === "breach") {
+      console.log("8. Supplier never delivers → breach after deadline");
+      await waitUntilChainTime(deliveryDeadline, "delivery deadline");
+      const h = await confirm(await escrowAs("HEDERA_OPERATOR").write.claimBreach([coalitionId]));
+      const slashed = offer.collateralTinybar + offer.feeTinybar;
+      await log.publish({ ...base("orchestrator.pactdemo.eth"), type: "BREACH", data: { slashedTinybar: slashed.toString(), txId: h } });
+      await log.publish({ ...base("orchestrator.pactdemo.eth"), type: "DISSOLVED", data: {} });
+      console.log(`\n✅ breach: ${hbar(slashed)} collateral + fee paid to buyers pro rata`);
+      return;
+    }
+
+    console.log("8. Supplier delivers, buyers verify by hash");
+    const bytes = artifactBytes(coalitionId, 3);
+    const hash = sha256Hex32(bytes);
+    const commitHash = await confirm(await escrowAs("SUPPLIER").write.commitDelivery([coalitionId, hash]));
+    await log.publish({ ...base(SUPPLIER_ENS, "simulated"), type: "DELIVERY_COMMIT", data: { hash, txId: commitHash } });
+    for (const e of BUYER_ENVS) {
+      const received = artifactBytes(coalitionId, 3); // buyer downloads the artifact
+      const mine = sha256Hex32(received);
+      const ok = mine === hash;
+      const h = await confirm(await escrowAs(e).write.confirmReceipt([coalitionId, mine]));
+      await log.publish({ ...base(agents[e].ensName), type: "RECEIPT", data: { hashMatches: ok, txId: h } });
+    }
+    await log.publish({ ...base("orchestrator.pactdemo.eth"), type: "SETTLED", data: { txId: null } });
+    await log.publish({ ...base("orchestrator.pactdemo.eth"), type: "DISSOLVED", data: {} });
+    console.log(`\n✅ success: delivered, settled, underwriter repaid, net savings ${usdc(fresh.economics.netSavingsUsdc)}`);
+  } finally {
+    log.close();
+  }
+}
+
+main().catch((e) => {
+  console.error(`\n❌ ${(e as Error).message}`);
+  process.exit(1);
+});
