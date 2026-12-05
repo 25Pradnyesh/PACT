@@ -11,7 +11,7 @@ import { publicClient, tinybarToWeibar, weibarToTinybar } from "./lib/chain.js";
 import { confirm, escrowAddress, escrowAs } from "./lib/escrow.js";
 import { need } from "./lib/env.js";
 import { EvidenceLog } from "./lib/hcs.js";
-import { AI_MODEL, aiEnabled, finalDecision, propose } from "./ai.js";
+import { aiEnabled, aiModel, finalDecision, propose } from "./ai.js";
 import { resolveAll } from "./identity.js";
 import { artifactBytes, baselineQuote, coalitionQuote, sha256Hex32, SUPPLIER_ENS } from "./supplier.js";
 import {
@@ -110,7 +110,7 @@ async function main() {
     if (!economics.pass) throw new Error("coalition not economically favourable — no execution (by design)");
 
     // 4 ── each buyer decides independently
-    console.log(`4. Buyers decide (${aiEnabled() ? `AI advisor ${AI_MODEL} + rules veto` : "rules only, set ANTHROPIC_API_KEY for the AI advisor"})`);
+    console.log(`4. Buyers decide (${aiEnabled() ? `AI advisor ${aiModel()} + rules veto` : "rules only, set GEMINI_API_KEY for the AI advisor"})`);
     const buyerDecisions = BUYERS.map((b, i) => buyerDecides(b, baselines[i]!, sharesUsdc[i]!));
     const buyerAi = await Promise.all(
       BUYERS.map((b, i) =>

@@ -27,44 +27,83 @@ Hard guardrails are checked separately in code and always win, so judge on value
 All money amounts are integers in their smallest unit: micro-USDC (1 USDC = 1,000,000) and tinybar (1 HBAR = 100,000,000).
 Write the rationale as one plain sentence under 200 characters that cites the deciding numbers in USDC or HBAR.`;
 
-let client: Anthropic | null | undefined;
-function getClient(): Anthropic | null {
-  if (client === undefined) client = opt("ANTHROPIC_API_KEY") || opt("ANTHROPIC_AUTH_TOKEN") ? new Anthropic() : null;
-  return client;
-}
+// Gemini (free tier via Google AI Studio) wins when its key is set; else Claude; else rules only.
+const GEMINI_MODEL = opt("GEMINI_MODEL") || "gemini-flash-latest";
+const provider = (): "gemini" | "anthropic" | null =>
+  opt("GEMINI_API_KEY") ? "gemini" : opt("ANTHROPIC_API_KEY") || opt("ANTHROPIC_AUTH_TOKEN") ? "anthropic" : null;
+
+let client: Anthropic | undefined;
 
 /** True when an API credential is configured; otherwise agents run on rules alone. */
-export const aiEnabled = (): boolean => getClient() !== null;
+export const aiEnabled = (): boolean => provider() !== null;
+/** The model the advisor will call, for logs. */
+export const aiModel = (): string => (provider() === "gemini" ? GEMINI_MODEL : AI_MODEL);
+
+const json = (v: unknown) => JSON.stringify(v, (_k, x) => (typeof x === "bigint" ? x.toString() : x), 2);
 
 /**
  * Ask the model for a proposal. Returns null when the advisor is off or the call fails,
  * so an outage never blocks or moves money: the caller then falls back to the rules.
  */
 export async function propose<K extends DecisionKind>(kind: K, role: string, facts: Record<string, unknown>): Promise<AiProposal<K> | null> {
-  const c = getClient();
-  if (!c) return null;
+  const p = provider();
+  if (!p) return null;
   const schema = z.object({ action: z.enum(ACTIONS[kind]), rationale: z.string() });
+  const prompt = `Agent role: ${role}
+Decision: ${kind} (choose one of: ${ACTIONS[kind].join(", ")})
+Live data:
+${json(facts)}`;
   try {
-    const res = await c.beta.messages.parse({
-      model: AI_MODEL,
-      max_tokens: 2000,
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default", // a safety decline is retried server-side on a fallback model
-      output_config: { effort: "low", format: zodOutputFormat(schema) },
-      system: SYSTEM,
-      messages: [
-        {
-          role: "user",
-          content: `Agent role: ${role}\nDecision: ${kind} (choose one of: ${ACTIONS[kind].join(", ")})\nLive data:\n${JSON.stringify(facts, (_k, v) => (typeof v === "bigint" ? v.toString() : v), 2)}`,
-        },
-      ],
-    });
-    if (res.stop_reason === "refusal" || !res.parsed_output) return null;
-    return { proposal: res.parsed_output.action as Action<K>, rationale: res.parsed_output.rationale.slice(0, 280), model: res.model };
+    let out: z.infer<typeof schema> | null;
+    let model: string;
+    if (p === "gemini") {
+      ({ out, model } = await askGemini(prompt, ACTIONS[kind], schema));
+    } else {
+      client ??= new Anthropic();
+      const res = await client.beta.messages.parse({
+        model: AI_MODEL,
+        max_tokens: 2000,
+        betas: ["server-side-fallback-2026-07-01"],
+        fallbacks: "default", // a safety decline is retried server-side on a fallback model
+        output_config: { effort: "low", format: zodOutputFormat(schema) },
+        system: SYSTEM,
+        messages: [{ role: "user", content: prompt }],
+      });
+      out = res.stop_reason === "refusal" ? null : res.parsed_output;
+      model = res.model;
+    }
+    if (!out) return null;
+    return { proposal: out.action as Action<K>, rationale: out.rationale.slice(0, 280), model };
   } catch (e) {
-    console.warn(`  ⚠ AI advisor unavailable (${(e as Error).message.slice(0, 120)}), rules decide alone`);
+    console.warn(`  ⚠ AI advisor unavailable (${(e as Error).message.slice(0, 160)}), rules decide alone`);
     return null;
   }
+}
+
+/** Gemini REST generateContent with a JSON response schema; the reply is re-validated with zod. */
+async function askGemini<S extends z.ZodType>(prompt: string, actions: readonly string[], schema: S): Promise<{ out: z.infer<S> | null; model: string }> {
+  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`, {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-goog-api-key": opt("GEMINI_API_KEY")! },
+    signal: AbortSignal.timeout(30_000),
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: SYSTEM }] },
+      contents: [{ role: "user", parts: [{ text: prompt }] }],
+      generationConfig: {
+        responseMimeType: "application/json",
+        responseSchema: {
+          type: "OBJECT",
+          properties: { action: { type: "STRING", enum: actions }, rationale: { type: "STRING" } },
+          required: ["action", "rationale"],
+        },
+      },
+    }),
+  });
+  if (!res.ok) throw new Error(`Gemini HTTP ${res.status}: ${(await res.text()).slice(0, 120)}`);
+  const body = (await res.json()) as { modelVersion?: string; candidates?: { content?: { parts?: { text?: string }[] } }[] };
+  const text = body.candidates?.[0]?.content?.parts?.map((x) => x.text ?? "").join("") ?? "";
+  const parsed = schema.safeParse(JSON.parse(text || "null"));
+  return { out: parsed.success ? parsed.data : null, model: body.modelVersion ?? GEMINI_MODEL };
 }
 
 /** The veto rule: act only when the rules pass and the AI (if on) agrees. */
