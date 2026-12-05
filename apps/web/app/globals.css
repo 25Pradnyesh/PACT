@@ -175,6 +175,10 @@
   * {
     @apply border-border outline-ring;
   }
+  html,
+  body {
+    overflow-x: clip;
+  }
   html {
     @apply font-sans;
     font-size: 16px;
