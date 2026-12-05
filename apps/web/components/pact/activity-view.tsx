@@ -57,26 +57,29 @@ export function ActivityView() {
 
   return (
     <>
-      <PageHeader title="Settlement & audit" description="Final outcome, payments and the on-chain decision trail." flowers />
+      <PageHeader title="Settlement & audit" description="Final outcome, payments and the on-chain decision trail." art="execution" />
       <div className="mb-5">
         <DataSourceBanner status={data.status} />
       </div>
 
-      <div role="list" aria-label="Outcomes on record" className="mb-5 flex flex-wrap gap-6 border-b border-engrave">
+      <nav aria-label="Outcomes on record" className="mb-5 flex flex-wrap gap-6 border-b border-engrave">
         {OUTCOMES.map((o) => {
-          const count = coalitions.filter((c) => (o.states as readonly CoalitionState[]).includes(c.state)).length;
+          const matches = coalitions.filter((c) => (o.states as readonly CoalitionState[]).includes(c.state));
           const active = o.key === outcome?.key;
-          return (
-            <span
-              role="listitem"
-              key={o.key}
-              className={cn("-mb-px border-b-2 px-1 pb-2 text-[14px] font-medium", active ? "border-brand text-brand-ink" : "border-transparent text-ink")}
-            >
-              {o.label} ({count})
+          const cls = cn("-mb-px border-b-2 px-1 pb-2 text-[14px] font-medium outline-none focus-visible:ring-2 focus-visible:ring-ink", active ? "border-brand text-brand-ink" : "border-transparent text-ink");
+          const label = `${o.label} (${matches.length})`;
+          // Full load: the data hook reads ?id once on mount.
+          return matches[0] && !active ? (
+            <a key={o.key} href={`/activity?id=${matches[0].id}`} className={cn(cls, "hover:border-engrave")}>
+              {label}
+            </a>
+          ) : (
+            <span key={o.key} aria-current={active ? "page" : undefined} className={cn(cls, !matches[0] && "text-ink-muted")}>
+              {label}
             </span>
           );
         })}
-      </div>
+      </nav>
 
       <div className="grid gap-5 lg:grid-cols-[1.3fr_1fr]">
         <div className="flex min-w-0 flex-col gap-5">

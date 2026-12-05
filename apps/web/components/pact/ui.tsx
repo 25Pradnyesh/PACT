@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 import { ArrowRight, Hexagon, ShieldCheck, Sparkle, Square, type LucideIcon } from "lucide-react";
@@ -44,11 +45,18 @@ const ROLE_ICON: Record<Role, LucideIcon> = {
 };
 
 /** Round forest-green badge with a role glyph, as on the agent cards. */
-export function AgentAvatar({ role, className }: { role: Role; className?: string }) {
+const AVATAR_SVG = ["agent-alpha", "agent-beta", "agent-gamma"] as const;
+
+/** Supplied SVG avatars: buyers cycle alpha/beta/gamma by index, underwriter has its shield. */
+export function AgentAvatar({ role, index = 0, className }: { role: Role; index?: number; className?: string }) {
+  const svg = role === "buyer" ? AVATAR_SVG[index % 3] : role === "underwriter" ? "agent-underwriter" : null;
+  if (svg) {
+    return <Image src={`/pact/icons/${svg}.svg`} width={40} height={40} alt="" unoptimized className={cn("size-10 shrink-0", className)} />;
+  }
   const Icon = ROLE_ICON[role];
   return (
-    <span className={cn("inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-forest text-white ring-4 ring-note-soft", className)}>
-      <Icon className="size-4.5" aria-hidden="true" fill="currentColor" />
+    <span className={cn("inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-[#103a20] text-[#e4efb3]", className)}>
+      <Icon className="size-4.5" aria-hidden="true" />
     </span>
   );
 }

@@ -26,7 +26,7 @@ export function MarketView() {
 
   return (
     <>
-      <PageHeader title="The market" description="A live view of agent demand, coalitions and underwriting on Hedera." />
+      <PageHeader title="The market" description="A live view of agent demand, coalitions and underwriting on Hedera." art="market" />
       <div className="mb-5">
         <DataSourceBanner status={data.status} />
       </div>
@@ -47,13 +47,13 @@ export function MarketView() {
             <TextLink href="/agents?role=buyer">View all</TextLink>
           </div>
           <ul className="grid gap-4 sm:grid-cols-3">
-            {buyers.map((b) => {
+            {buyers.map((b, bi) => {
               const budget = baselines.filter((q) => q.forBuyer === b.ensName).reduce((s, q) => s + q.priceUsdc, 0n);
               const lots = baselines.filter((q) => q.forBuyer === b.ensName).reduce((s, q) => s + q.lots, 0);
               const joined = coalition.members.some((m) => m.ensName === b.ensName);
               return (
                 <li key={b.ensName} className="min-w-0 rounded-xl border border-engrave bg-surface p-4">
-                  <AgentAvatar role="buyer" />
+                  <AgentAvatar role="buyer" index={bi} />
                   <p className="mt-3 font-heading text-[15px] leading-snug break-all text-ink">
                     {b.ensName}
                   </p>

@@ -34,3 +34,6 @@ next-env.d.ts
 contracts/artifacts/
 contracts/types/
 .serena/
+
+# design handoff package (source of truth for visuals, too large to commit)
+PACT-Design-Assets-HD/
