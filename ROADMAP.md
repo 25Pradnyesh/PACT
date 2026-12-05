@@ -27,7 +27,7 @@ New to any of these terms? Read [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md) fir
 | A9 | ✅ ENS + HCS readers + 13 tests | CX | Website helpers: `ens.ts` looks up an agent by its ENS name. `hcs.ts` reads the evidence messages from Hedera's public Mirror Node. |
 | A10 | ✅ Gates G1/G2/G3 | CC | "Can we actually do this?" scripts. **G2 already passed live**: SaucerSwap testnet sells 24 USDC for about 12.24 HBAR. G1 and G3 wait on your keys and names. |
 | A11 | ✅ Agents + scenario runner | CC | The bots: 3 buyers, an underwriter, a treasury and a simulated supplier. `pnpm scenario success\|breach\|expiry` runs a whole coalition on testnet and logs every step to HCS. |
-| A12 | 🟡 Code review of agents | CX | Codex reads the bot code looking for unit mistakes or bad SDK calls before we spend real testnet HBAR. |
+| A12 | ✅ Code review of agents | CX | Codex reads the bot code looking for unit mistakes or bad SDK calls before we spend real testnet HBAR. |
 
 ---
 
@@ -35,9 +35,9 @@ New to any of these terms? Read [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md) fir
 
 | # | Task | Owner | What it does / why it matters |
 |---|---|---|---|
-| B1 | 🔒 Fill `.env` | **YOU** | Copy `.env.example` → `.env`. Put in your Hedera testnet **operator** account ID + ECDSA private key (portal.hedera.com, then the faucet for ≥ 400 HBAR). The operator is the "bank" that funds every other agent. **Only you touch keys.** |
-| B2 | ⬜ `pnpm gate hedera` | CC | Creates 6 agent accounts (3 buyers, supplier, underwriter, treasury), funds them and creates the HCS topic. Saves IDs to `.env` automatically. |
-| B3 | ⬜ Deploy escrow | CC | `pnpm --filter @pact/contracts deploy:hedera` puts `PactEscrow` on Hedera testnet and saves its address. |
+| B1 | ✅ Fill `.env` | **YOU** | Copy `.env.example` → `.env`. Put in your Hedera testnet **operator** account ID + ECDSA private key (portal.hedera.com, then the faucet for ≥ 400 HBAR). The operator is the "bank" that funds every other agent. **Only you touch keys.** |
+| B2 | ✅ `pnpm gate hedera` | CC | **Done:** topic `0.0.11737900`, agents `0.0.11737894`–`899`. Creates 6 agent accounts (3 buyers, supplier, underwriter, treasury), funds them and creates the HCS topic. Saves IDs to `.env` automatically. |
+| B3 | ✅ Deploy escrow | CC | **Done:** `0xd5f6ec3beaefcd33e822c09717e760e916d18c1a`. `pnpm --filter @pact/contracts deploy:hedera` puts `PactEscrow` on Hedera testnet and saves its address. |
 | B4 | 🔒 Register ENS names | **YOU** (CC gives exact values) | On app.ens.domains (Sepolia): register a parent like `pactdemo.eth` (needs Sepolia ETH + testnet USDC under ENSv2). Create 6 subnames with text records `pact.role`, `pact.hedera`, `url`, `description`. **Required for the ENS prize**: names must really resolve, nothing hard-coded. |
 | B5 | ⬜ `pnpm gate ens` | CC | Checks every subname resolves with the right records. |
 | B6 | ⬜ First **success** run | CC | Real escrow, real SaucerSwap swap, real USDC payment, real HCS log. **This is the core demo.** |
@@ -50,11 +50,11 @@ New to any of these terms? Read [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md) fir
 
 | # | Task | Owner | What it does / why it matters |
 |---|---|---|---|
-| C1 | ⬜ Coalition "projector" | CX | A pure function that turns the list of HCS messages into a `Coalition` + ledger + evidence list. The website then needs only the HCS feed to draw every screen. Easy to test, no chain calls. |
+| C1 | ✅ Coalition "projector" | CX | A pure function that turns the list of HCS messages into a `Coalition` + ledger + evidence list. The website then needs only the HCS feed to draw every screen. Easy to test, no chain calls. |
 | C2 | ⬜ On-chain state reader | CX | `apps/web/lib/escrow.ts` reads `getCoalition(id)` from the contract, so the UI shows the true state even if HCS lags. |
 | C3 | ⬜ Swap mock → live | CC | Pages load live data when env vars are set, else fall back to mock with a visible "demo data" banner. |
 | C4 | ⬜ Coalition picker | GM | A dropdown of recent coalitions (from HCS), so judges can open the success, breach or expiry run. |
-| C5 | ⬜ UI polish | **YOU** + GM | Your strength: spacing, motion, mobile layout, copy. Make the savings number and guardrail ✓/✗ the stars of the page. |
+| C5 | 🟡 UI polish (security-print redesign shipped) | **YOU** + GM | Your strength: spacing, motion, mobile layout, copy. Make the savings number and guardrail ✓/✗ the stars of the page. |
 | C6 | ⬜ ENS live on the page | CC | Agent cards resolve ENS **in the browser** (ENS prize: "functional demo, no hard-coded values"). |
 
 ## Phase D: Deploy (Sat 22:00 – Sun 11:00)
