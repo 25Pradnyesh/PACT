@@ -12,3 +12,10 @@ export async function balanceTinybar(client: Client, accountId: string): Promise
   const b = await new AccountBalanceQuery().setAccountId(accountId).execute(client);
   return BigInt(b.hbars.toTinybars().toString());
 }
+
+/** Client that pays + signs as a role account (ECDSA). */
+export function roleClient(role: string): Client {
+  const id = AccountId.fromString(need(`${role}_ID`));
+  const key = PrivateKey.fromStringECDSA(need(`${role}_KEY`));
+  return Client.forTestnet().setOperator(id, key);
+}

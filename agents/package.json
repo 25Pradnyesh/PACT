@@ -7,7 +7,8 @@
     "gate": "tsx src/gates/index.ts",
     "scenario": "tsx src/scenario.ts",
     "test": "vitest run --passWithNoTests",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "abi": "tsx src/gen-abi.ts"
   },
   "dependencies": {
     "@hashgraph/sdk": "2.81.0",
