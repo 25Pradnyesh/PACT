@@ -2,6 +2,7 @@
 
 import { Check, UsersRound } from "lucide-react";
 import { DataSourceBanner } from "@/components/data-source-banner";
+import { EscrowCheck } from "@/components/pact/escrow-check";
 import { PageHeader } from "@/components/pact/page-header";
 import { ActionLink, AgentAvatar, Panel, Pill, Row } from "@/components/pact/ui";
 import { formatHbar, formatUsdc } from "@/lib/format";
@@ -108,6 +109,7 @@ export function CoalitionView() {
             <span className="font-heading text-[18px] text-note">Net savings</span>
             <span className="font-heading text-[22px] text-note tabular-nums">{eco ? formatUsdc(eco.netSavingsUsdc) : "Pending"}</span>
           </div>
+          {data.live ? <EscrowCheck coalitionId={coalition.id} hcsState={coalition.state} /> : null}
         </Panel>
       </div>
 

@@ -1,16 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { ExternalLink } from "lucide-react";
 import type { Role } from "@pact/core";
 import { DataSourceBanner } from "@/components/data-source-banner";
 import { PageHeader } from "@/components/pact/page-header";
 import { AgentAvatar, Panel, PanelTitle, Pill, Row } from "@/components/pact/ui";
-import { resolveAgent } from "@/lib/ens";
 import { formatUsdc } from "@/lib/format";
 import { hashscanTopicUrl } from "@/lib/hcs";
 import { shortId, STATE_LABEL } from "@/lib/pact-data";
 import { PUBLIC_AGENTS, PUBLIC_ENV } from "@/lib/public-env";
+import { useEnsStatus } from "@/lib/use-ens-status";
 import { usePactData } from "@/lib/use-pact-data";
 
 const REPO = "https://github.com/25Pradnyesh/PACT";
@@ -34,24 +33,7 @@ const GUARDRAILS = [
   ["Size of any one swap", "50 HBAR at most"],
 ] as const;
 
-type EnsState = { status: "checking" } | { status: "resolved"; hedera: string } | { status: "missing"; reason: string };
-
-function useEnsStatus() {
-  const [state, setState] = useState<Record<string, EnsState>>({});
-  useEffect(() => {
-    let alive = true;
-    for (const { sub, role } of ROLES) {
-      const name = `${sub}.${PARENT}`;
-      resolveAgent(name, role)
-        .then((a) => alive && setState((s) => ({ ...s, [sub]: { status: "resolved", hedera: a.hederaAccountId } })))
-        .catch((e: Error) => alive && setState((s) => ({ ...s, [sub]: { status: "missing", reason: e.message.replace(`${name}: `, "") } })));
-    }
-    return () => {
-      alive = false;
-    };
-  }, []);
-  return state;
-}
+const ENS_NAMES = ROLES.map(({ sub, role }) => ({ name: `${sub}.${PARENT}`, role }));
 
 function Step({ n, title, status, children }: { n: number; title: string; status: React.ReactNode; children: React.ReactNode }) {
   return (
@@ -72,9 +54,9 @@ const Code = ({ children }: { children: string }) => <code className="rounded bg
 
 export function OnboardingView() {
   const data = usePactData();
-  const ens = useEnsStatus();
-  const resolved = ROLES.filter(({ sub }) => ens[sub]?.status === "resolved").length;
-  const checking = ROLES.some(({ sub }) => !ens[sub] || ens[sub].status === "checking");
+  const ens = useEnsStatus(ENS_NAMES);
+  const resolved = ROLES.filter(({ sub }) => ens[`${sub}.${PARENT}`]?.status === "resolved").length;
+  const checking = ROLES.some(({ sub }) => ens[`${sub}.${PARENT}`]?.status !== "resolved" && ens[`${sub}.${PARENT}`]?.status !== "missing");
   const intents = data.live ? data.feed.filter((f) => f.message.type === "INTENT") : [];
   const networkReady = Boolean(PUBLIC_ENV.topicId && PUBLIC_ENV.escrowAddress);
 
@@ -132,7 +114,7 @@ export function OnboardingView() {
         >
           <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {ROLES.map(({ sub, role }, i) => {
-              const s = ens[sub];
+              const s = ens[`${sub}.${PARENT}`];
               const local = PUBLIC_AGENTS[sub]?.id;
               return (
                 <li key={sub} className="flex items-start gap-3 rounded-lg border border-engrave bg-paper/60 p-3">

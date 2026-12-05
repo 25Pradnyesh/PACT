@@ -25,6 +25,7 @@ Open the parent → **Subnames** → **Create subname**. For each row, add the t
 | `supplier` | `supplier` | `0.0.11737965` | Simulated compute-credit supplier. Quotes solo and group prices. |
 | `underwriter` | `underwriter` | `0.0.11737966` | Posts collateral that guarantees delivery, for a fee. |
 | `treasury` | `treasury` | `0.0.11737967` | Swaps HBAR for USDC on SaucerSwap behind five guardrails. |
+| `orchestrator` (optional) | `orchestrator` | `0.0.11726560` | Operator that opens coalitions and logs settlement. It signs HCS messages under this name; no agent looks it up. |
 
 Optional on every subname: `url` = `https://github.com/25Pradnyesh/PACT`.
 

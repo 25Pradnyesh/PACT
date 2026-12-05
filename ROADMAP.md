@@ -1,7 +1,7 @@
 # PACT Roadmap: every task, who does it, and why
 
-> **Status as of Sat 05-12, 06:50 IST:** we are **well ahead of schedule**. Everything that doesn't need your keys is built and tested.
-> The **next blocker is you**: Hedera keys in `.env` (task B1).
+> **Status as of Sat 05-12, afternoon IST:** testnet is live. Success and breach runs are on HCS, the AI layer (C7) is in, and the site reads live HCS data plus the escrow contract.
+> **Next blockers are you:** the expiry run (B8) and ENS names (B4).
 >
 > **Deadline:** submit by **Sun 06-12, 18:30 IST**. The official deadline might be 19:30 IST; check your ETHGlobal dashboard.
 >
@@ -41,8 +41,8 @@ New to any of these terms? Read [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md) fir
 | B4 | 🔒 Register ENS names | **YOU** (CC gives exact values) | On app.ens.domains (Sepolia): register a parent like `pactdemo.eth` (needs Sepolia ETH + testnet USDC under ENSv2). Create 6 subnames with the exact text records in [docs/ENS-SETUP.md](docs/ENS-SETUP.md). **Required for the ENS prize**: names must really resolve, nothing hard-coded. |
 | B5 | ⬜ `pnpm gate ens` | CC | Checks every subname resolves with the right records. |
 | B6 | ✅ First **success** run | CC | **Done Sat 11:00:** coalition `0x68acbd…2fcf`, HCS #3–#25, net savings 5.32 USDC. Real escrow, real SaucerSwap swap, real USDC payment, real HCS log. **This is the core demo.** |
-| B7 | ⬜ **Breach** run | CC | Supplier never delivers, so the underwriter's collateral is slashed to buyers. Proves "guaranteed execution". |
-| B8 | ⬜ **Expiry** run | CC | Only 2 of 3 buyers fund, so everyone is refunded. Proves nobody gets stuck. |
+| B7 | ✅ **Breach** run | CC | **Done:** coalition `0x5649c6e4…`, HCS #26–#48, with AI proposals. Supplier never delivers, so the underwriter's collateral is slashed to buyers. Proves "guaranteed execution". |
+| B8 | 🔒 **Expiry** run | **YOU** | Not on HCS yet (topic ends at #48): run `pnpm scenario expiry`. Only 2 of 3 buyers fund, so everyone is refunded. Proves nobody gets stuck. |
 
 ---
 
@@ -51,12 +51,12 @@ New to any of these terms? Read [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md) fir
 | # | Task | Owner | What it does / why it matters |
 |---|---|---|---|
 | C1 | ✅ Coalition "projector" | CX | A pure function that turns the list of HCS messages into a `Coalition` + ledger + evidence list. The website then needs only the HCS feed to draw every screen. Easy to test, no chain calls. |
-| C2 | ⬜ On-chain state reader | CX | `apps/web/lib/escrow.ts` reads `getCoalition(id)` from the contract, so the UI shows the true state even if HCS lags. |
-| C3 | ⬜ Swap mock → live | CC | Pages load live data when env vars are set, else fall back to mock with a visible "demo data" banner. |
+| C2 | ✅ On-chain state reader | CC | **Done:** `apps/web/lib/escrow.ts` reads `getCoalition(id)` from the contract. The coalition page shows "On-chain escrow" and whether it matches the HCS log. |
+| C3 | ✅ Swap mock → live | CC | Pages load live data when env vars are set, else fall back to mock with a visible "demo data" banner. |
 | C0 | ✅ Landing page at `/` | CC | Cobalt hero with the stippled landscape; app moved to `/coalition`. Full frontend plan: [docs/FRONTEND-PLAN.md](docs/FRONTEND-PLAN.md). |
-| C4 | ⬜ Coalition picker | GM | A dropdown of recent coalitions (from HCS), so judges can open the success, breach or expiry run. |
+| C4 | ✅ Coalition picker | CC | Market list, Activity outcome tabs and Get started all link coalitions by `?id`. A dropdown of recent coalitions (from HCS), so judges can open the success, breach or expiry run. |
 | C5 | 🟡 UI polish (security-print redesign shipped) | **YOU** + GM | Your strength: spacing, motion, mobile layout, copy. Make the savings number and guardrail ✓/✗ the stars of the page. |
-| C6 | ⬜ ENS live on the page | CC | Agent cards resolve ENS **in the browser** (ENS prize: "functional demo, no hard-coded values"). |
+| C6 | ✅ ENS live on the page | CC | Agents and Get started resolve names on Sepolia in the browser; they turn green once B4 is done. Agent cards resolve ENS **in the browser** (ENS prize: "functional demo, no hard-coded values"). |
 
 ## Phase D: Deploy (Sat 22:00 – Sun 11:00)
 
@@ -64,7 +64,7 @@ New to any of these terms? Read [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md) fir
 |---|---|---|---|
 | D1 | ⬜ Vercel project | **YOU** (2 clicks) + CC | Import the GitHub repo in Vercel, root `apps/web`. CC gives you the list of env vars to paste (all public, no keys). |
 | D2 | ⬜ Production deploy + incognito check | CC | Open the live URL in a private window on phone and desktop. Every link must work. |
-| D3 | ⬜ Fresh-run script + 3 rehearsals | CC | One command that runs all 3 scenarios in a row, so the video uses fresh data. |
+| D3 | 🟡 Fresh-run script + 3 rehearsals | CC | `pnpm scenario all` built; rehearsals pending. One command that runs all 3 scenarios in a row, so the video uses fresh data. |
 
 ## Phase E: Submission (Sun 13:30–18:30, **code freeze 13:30**)
 
