@@ -3,7 +3,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "group/button inline-flex shrink-0 items-center justify-center rounded-[6px] border border-transparent bg-clip-padding text-[14px] font-medium whitespace-nowrap transition-colors outline-none select-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-paper disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-seal [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-[14px] font-medium whitespace-nowrap transition-colors outline-none select-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-paper disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-seal [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
@@ -20,11 +20,11 @@ const buttonVariants = cva(
       },
       size: {
         default: "h-9 gap-1.5 px-3",
-        xs: "h-7 gap-1 rounded-[4px] px-2.5 text-[14px]",
+        xs: "h-7 gap-1 rounded-md px-2.5 text-[14px]",
         sm: "h-8 gap-1.5 px-2.5 text-[14px]",
         lg: "h-10 gap-2 px-4 text-[16px]",
         icon: "size-9",
-        "icon-xs": "size-7 rounded-[4px]",
+        "icon-xs": "size-7 rounded-md",
         "icon-sm": "size-8",
         "icon-lg": "size-10",
       },

@@ -28,7 +28,7 @@ export function TreasuryBalances({
         <dl className="divide-y divide-engrave/50">
           <div className="py-3.5 first:pt-1">
             <dt className="text-[14px] text-ink-muted">HBAR balance</dt>
-            <dd className="mt-1 font-serif text-[20px] font-semibold text-ink tabular-nums">
+            <dd className="mt-1 text-[20px] font-semibold text-ink tabular-nums">
               {formatHbar(hbarTinybar, 2)}
             </dd>
             <p className="mt-0.5 text-[14px] text-ink-muted tabular-nums">
@@ -38,7 +38,7 @@ export function TreasuryBalances({
 
           <div className="py-3.5">
             <dt className="text-[14px] text-ink-muted">USDC balance</dt>
-            <dd className="mt-1 font-serif text-[20px] font-semibold text-ink tabular-nums">
+            <dd className="mt-1 text-[20px] font-semibold text-ink tabular-nums">
               {formatUsdc(usdcMicro, 2)}
             </dd>
             <p className="mt-0.5 text-[14px] text-ink-muted">
@@ -48,7 +48,7 @@ export function TreasuryBalances({
 
           <div className="py-3.5 last:pb-0">
             <dt className="text-[14px] text-ink-muted">Reserve floor policy</dt>
-            <dd className="mt-1 font-serif text-[20px] font-semibold text-ink tabular-nums">
+            <dd className="mt-1 text-[20px] font-semibold text-ink tabular-nums">
               {formatHbar(reserveFloorTinybar, 2)}
             </dd>
             <p className="mt-0.5 text-[14px] text-ink-muted">

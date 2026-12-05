@@ -64,7 +64,7 @@ export function SwapDecisionCard({ quote, guardrails }: SwapDecisionCardProps) {
 
       <CardContent className="space-y-5">
         {/* Quote summary strip */}
-        <dl className="grid gap-4 rounded-[6px] border border-engrave/60 bg-paper p-4 text-[14px] sm:grid-cols-4">
+        <dl className="grid gap-4 rounded-lg border border-engrave/60 bg-paper p-4 text-[14px] sm:grid-cols-4">
           <div>
             <dt className="text-ink-muted">Route ({quote.dex})</dt>
             <dd className="mt-1 font-medium text-ink">

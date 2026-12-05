@@ -179,7 +179,7 @@ export function StateTimeline({ state, coalitionId, skuId }: StateTimelineProps)
             <div className="grid flex-1 gap-3 sm:grid-cols-2">
               <div
                 className={cn(
-                  "flex items-start gap-2.5 rounded-[6px] border px-3.5 py-2.5 text-[14px]",
+                  "flex items-start gap-2.5 rounded-lg border px-3.5 py-2.5 text-[14px]",
                   isExpired
                     ? "border-ink bg-paper text-ink"
                     : "border-dashed border-engrave/70 bg-surface text-ink-muted",
@@ -198,7 +198,7 @@ export function StateTimeline({ state, coalitionId, skuId }: StateTimelineProps)
 
               <div
                 className={cn(
-                  "flex items-start gap-2.5 rounded-[6px] border px-3.5 py-2.5 text-[14px]",
+                  "flex items-start gap-2.5 rounded-lg border px-3.5 py-2.5 text-[14px]",
                   isBreached
                     ? "border-seal bg-seal/10 text-ink"
                     : "border-dashed border-engrave/70 bg-surface text-ink-muted",
