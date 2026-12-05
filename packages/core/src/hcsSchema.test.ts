@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decodeHcsMessage, encodeHcsMessage } from "./hcsSchema.js";
+import { decodeHcsMessage, encodeHcsMessage } from "./hcsSchema";
 
 const base = {
   v: 1 as const,
