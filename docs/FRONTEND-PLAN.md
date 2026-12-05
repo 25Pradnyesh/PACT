@@ -29,7 +29,7 @@ Tokens: landing tokens live in `app/landing.css` `:root`; app tokens in `app/glo
 
 | # | Task | Owner | Done when |
 |---|---|---|---|
-| F1 | **Live data switch (C3).** Each app page reads HCS through `apps/web/lib/hcs.ts` + `projectCoalition` from `@pact/core`; falls back to mock with a visible "Demo data" banner when `NEXT_PUBLIC_HCS_TOPIC_ID` is unset or the Mirror Node fails | CC | `/coalition` shows the real testnet run after `pnpm scenario success` |
+| F1 | **Live data switch (C3). Done.** Each app page reads HCS through `apps/web/lib/hcs.ts` + `projectCoalition` from `@pact/core`; falls back to mock with a visible "Demo data" banner when `NEXT_PUBLIC_HCS_TOPIC_ID` is unset or the Mirror Node fails | CC | `/coalition` shows the real testnet run after `pnpm scenario success` |
 | F2 | **Coalition picker (C4).** A select above the coalition card listing recent coalitions from `listCoalitions`, so judges can open the success, breach and expiry runs | GM (props only) + CC (wiring) | Three runs selectable, URL keeps `?id=` |
 | F3 | **On-chain state check (C2).** `apps/web/lib/escrow.ts` reads `getCoalition(id)` over Hashio and shows a small mismatch note if HCS and the contract disagree | CX | Test with a mocked client |
 | F4 | **ENS in the browser (C6).** Agent cards resolve ENS client-side with `lib/ens.ts` instead of reading names from the projection | CC | Names resolve after B4 (ENS registration) |
