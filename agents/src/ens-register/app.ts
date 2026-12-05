@@ -140,7 +140,8 @@ async function facts(): Promise<Facts> {
   let token: Facts["token"] = null;
   let price = 0n;
   let allowance = 0n;
-  for (const t of TOKENS) {
+  // getRegisterPrice reverts once the name is taken, so price only while it is available.
+  for (const t of available ? TOKENS : []) {
     const [[base, premium], bal, allow] = await Promise.all([
       pub.readContract({ address: ENS.ethRegistrar, abi: registrarAbi, functionName: "getRegisterPrice", args: [cfg.parentLabel, ONE_YEAR, t.address] }),
       pub.readContract({ address: t.address, abi: erc20Abi, functionName: "balanceOf", args: [a] }),
@@ -328,7 +329,7 @@ async function render() {
       log(esc([err.shortMessage ?? err.message, err.details].filter(Boolean).join(": ")), "err");
     } finally {
       busy = false;
-      await render();
+      await render().catch((e: { shortMessage?: string; message: string }) => log(`Refresh failed: ${esc(e.shortMessage ?? e.message)}`, "err"));
     }
   };
   if (allDone) $("result").innerHTML = `All ${cfg.agents.length} agents resolve through the Sepolia Universal Resolver. Run <code>pnpm gate ens</code>.`;
@@ -353,4 +354,15 @@ async function connect() {
 
 $("connect").onclick = () => connect().catch((e) => log(esc((e as Error).message), "err"));
 // Tick every 10 s so the commitment countdown and receipts show without a manual refresh.
-setInterval(() => !busy && account && render().catch(() => {}), 10_000);
+let lastErr = "";
+setInterval(
+  () =>
+    !busy &&
+    account &&
+    render().catch((e: { shortMessage?: string; message: string }) => {
+      const m = e.shortMessage ?? e.message;
+      if (m !== lastErr) log(`Refresh failed (retrying every 10 s): ${esc(m)}`, "err");
+      lastErr = m;
+    }),
+  10_000,
+);
