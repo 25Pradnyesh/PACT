@@ -12,7 +12,7 @@ export interface ResolvedAgent extends AgentIdentity {
   evm: EvmAddress; // address PACT will actually transact with
 }
 
-const ROLE_OF: Record<RoleEnv, Role> = {
+export const ROLE_OF: Record<RoleEnv, Role> = {
   BUYER_A: "buyer",
   BUYER_B: "buyer",
   BUYER_C: "buyer",
@@ -21,13 +21,23 @@ const ROLE_OF: Record<RoleEnv, Role> = {
   TREASURY: "treasury",
 };
 
-const SUB_OF: Record<RoleEnv, string> = {
+export const SUB_OF: Record<RoleEnv, string> = {
   BUYER_A: "buyer-a",
   BUYER_B: "buyer-b",
   BUYER_C: "buyer-c",
   SUPPLIER: "supplier",
   UNDERWRITER: "underwriter",
   TREASURY: "treasury",
+};
+
+/** The `description` text record of each agent subname (docs/ENS-SETUP.md). */
+export const DESCRIPTION_OF: Record<RoleEnv, string> = {
+  BUYER_A: "Buyer agent A. Joins a coalition only if it beats buying alone.",
+  BUYER_B: "Buyer agent B. Joins a coalition only if it beats buying alone.",
+  BUYER_C: "Buyer agent C. Joins a coalition only if it beats buying alone.",
+  SUPPLIER: "Simulated compute-credit supplier. Quotes solo and group prices.",
+  UNDERWRITER: "Posts collateral that guarantees delivery, for a fee.",
+  TREASURY: "Swaps HBAR for USDC on SaucerSwap behind five guardrails.",
 };
 
 /**
