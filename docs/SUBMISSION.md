@@ -36,4 +36,4 @@ pnpm monorepo in TypeScript. `contracts/`: PactEscrow in Solidity (Hardhat 3, vi
 - PactEscrow v2: https://hashscan.io/testnet/contract/0x3a2450c1f37f688e3160ef1399c551f4af44e3a8
 - Video: _paste after upload_
 
-**Honest notes for judges:** the supplier is simulated (its quotes and delivery artifact). Everything else is a real testnet transaction. ENS names fall back to local config until the Sepolia records are set, and the site labels that.
+**Honest notes for judges:** the supplier is simulated (its quotes and delivery artifact). Everything else is a real testnet transaction. All six agents resolve through ENSv2 on Sepolia (`pactdemo.eth`); if a lookup ever fails, agents fall back to local config and the site labels it.
