@@ -110,10 +110,26 @@ Claude Code is the hub. It runs the other two AIs **as command-line tools on thi
                ▼                                                                  │
         Claude Code (this session, D:\PACT) ── reviews, tests, commits, pushes ───┘
           │                         │                              │
-  codex exec "<task>"      gemini -p "<task>"                git push → GitHub (PACT)
-  (ChatGPT login,          (Google login,                    public repo, the record
-   edits its own files)     research + UI files)             of every change
+  codex exec "<task>"      agy -p "<task>"                   git push → GitHub (PACT)
+  (ChatGPT login,          (Antigravity CLI → Gemini 4       public repo, the record
+   edits its own files)     Hydrogen; research + UI files)   of every change
 ```
+
+The Gemini CLI no longer supports personal Google sign-in, so Gemini runs through the **Antigravity CLI (`agy`)**.
+
+**Thinking level per task** (Claude picks the level, matched to how hard the task is):
+
+| Task type | Antigravity model | Codex effort |
+|---|---|---|
+| Quick lookups, small fixes, formatting | `gemini-4-hydrogen-low` | `-c model_reasoning_effort=low` |
+| UI components, normal coding, docs research | `gemini-4-hydrogen-medium` | `medium` (default) |
+| Contract/economics logic, tricky debugging, cross-checking docs | `gemini-4-hydrogen-high` | `high` |
+| Last-resort hard problems only (slow, uses lots of quota) | `gemini-4-hydrogen-xhigh` | `xhigh` |
+
+**Call templates:**
+- Gemini read-only research: `agy -p "<task>" --model gemini-4-hydrogen-medium --mode plan`
+- Gemini edits: `agy -p "<task>" --model gemini-4-hydrogen-medium --mode accept-edits`
+- Codex: `codex exec -c model_reasoning_effort=medium --sandbox workspace-write "<task>"`
 
 - **Shared rules:** `AGENTS.md` (Codex reads it automatically) and `GEMINI.md` (imports AGENTS.md). Both define file ownership, so the AIs never edit the same files.
 - **Loop:** Claude writes a task → runs `codex exec` / `gemini -p` → reads its report + diff → runs the tests → commits and pushes if green, otherwise sends it back with the errors.
