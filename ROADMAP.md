@@ -75,12 +75,36 @@ New to any of these terms? Read [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md) fir
 | E4 | ⬜ ETHGlobal form | **YOU** + ChatGPT | Pick partner prizes: **Hedera** (Smartest DeFi Agent) + **ENS**. Paste the repo, live URL and video. |
 | E5 | ⬜ Final link check | **YOU** | Every link in the form opens in incognito. Submit by 18:30 IST. |
 
+## Prize fit: Hedera "Smartest DeFi Agent" ($4k / $2k / $1k)
+
+| Judging point | PACT today | Gap → task |
+|---|---|---|
+| **Required:** AI agent decides and executes ≥ 1 DeFi action on testnet | ✅ Treasury decides, then swaps on SaucerSwap (G2 live) | Agents are **rule-based**. Judges may expect an *AI*, so add **C7** |
+| **Required:** README with setup, architecture, how decisions are made | ⬜ | E1 |
+| **Required:** video ≤ 5 min (ETHGlobal: 2–4 min) | ⬜ | E3 |
+| ➕ Reacts to live data | ✅ Live on-chain SaucerSwap quotes, re-quoted right before the swap | — |
+| ➕ Guardrails / spending limits | ✅ 5 guardrails + amount cap | — |
+| ➕ Decision audit trail on HCS | ✅ Every decision goes to HCS | — |
+| ➕ Multiple agents coordinating | ✅ 3 buyers + underwriter + treasury + supplier | — |
+| ➕ Pays for its own data via x402 | ❌ | S3 (stretch) |
+| ➕ On-chain identity, ERC-8004 or HCS-14 | 🟡 We use ENS (a different standard) | S4 (stretch) |
+
+**Not targeted:** *Most Profitable Agent* (revenue must come from counterparties other than the builder, and all our agents are ours). *Built on Hedera / Continuity* (only for projects that existed before this event).
+
+### C7: AI decision layer (recommended, decide at 10:00)
+
+| # | Task | Owner | What it does / why it matters |
+|---|---|---|---|
+| C7 | ⬜ LLM proposes, guardrails decide | CC | Before each decision (buyer joins? treasury swaps now or waits?), an LLM reads the live numbers and writes a **proposal plus a one-line rationale**, published to HCS. The deterministic guardrails keep a **hard veto**, so the AI can never move money outside the limits. That makes it truly an "AI agent that thinks", while keeping the PRD rule that an LLM can't push money past the limits. About 2 h. |
+
 ## Stretch (only if Phase C is done early)
 
 | # | Task | Owner | Why |
 |---|---|---|---|
 | S1 | ⬜ "Run a coalition" button on the site | CC | Judges can trigger a run themselves. Big wow factor, but needs a server key: risky. |
 | S2 | ⬜ "Explain this coalition" (LLM) | CC | Plain-English summary of why the agents acted. Kept outside the money path. |
+| S3 | ⬜ x402 data purchase | CC | The treasury pays a tiny x402 fee for its price data (Blocky402 facilitator). Hedera bonus point. |
+| S4 | ⬜ HCS-14 agent identity | CC | Publish each agent's identity to HCS alongside ENS. Hedera bonus point. |
 
 ---
 
