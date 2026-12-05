@@ -4,7 +4,7 @@ import { useState } from "react";
 import type { EvidenceItem, LoadState } from "@pact/core";
 import { EvidenceList } from "@/components/evidence/evidence-list";
 import { StateGate } from "@/components/state-gate";
-import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 export type EvidenceDemoMode = "ready" | "loading" | "waiting-chain" | "error";
 
@@ -17,8 +17,8 @@ export interface EvidenceViewProps {
 const MODE_LABELS: { mode: EvidenceDemoMode; label: string }[] = [
   { mode: "ready", label: "Verified" },
   { mode: "loading", label: "Loading" },
-  { mode: "waiting-chain", label: "Waiting Chain" },
-  { mode: "error", label: "RPC Error" },
+  { mode: "waiting-chain", label: "Waiting" },
+  { mode: "error", label: "Error" },
 ];
 
 export function EvidenceView({
@@ -49,34 +49,38 @@ export function EvidenceView({
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-            Sponsor Evidence
+          <h1 className="font-serif text-[28px] font-semibold leading-[1.2] tracking-tight text-ink">
+            Sponsor evidence
           </h1>
-          <p className="text-sm text-muted-foreground">
-            Verifiable Hedera Testnet, SaucerSwap, HCS, and Sepolia ENS artifacts.
+          <p className="mt-1 text-[14px] text-ink-muted">
+            Verifiable Hedera testnet, SaucerSwap, HCS, and Sepolia ENS records.
           </p>
         </div>
 
         <div
           role="group"
           aria-label="Preview evidence state"
-          className="flex flex-wrap items-center gap-1 rounded-lg border border-border bg-card p-1"
+          className="inline-flex flex-wrap items-center rounded-[6px] border border-engrave bg-surface p-0.5"
         >
-          <span className="px-2 text-[11px] font-medium text-muted-foreground">
-            State:
-          </span>
-          {MODE_LABELS.map((item) => (
-            <Button
-              key={item.mode}
-              type="button"
-              size="xs"
-              variant={mode === item.mode ? "default" : "ghost"}
-              onClick={() => setMode(item.mode)}
-              aria-pressed={mode === item.mode}
-            >
-              {item.label}
-            </Button>
-          ))}
+          {MODE_LABELS.map((item) => {
+            const active = mode === item.mode;
+            return (
+              <button
+                key={item.mode}
+                type="button"
+                onClick={() => setMode(item.mode)}
+                aria-pressed={active}
+                className={cn(
+                  "rounded-[4px] px-2.5 py-1 text-[14px] font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ink",
+                  active
+                    ? "bg-ink text-paper"
+                    : "text-ink-muted hover:text-ink",
+                )}
+              >
+                {item.label}
+              </button>
+            );
+          })}
         </div>
       </div>
 

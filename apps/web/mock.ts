@@ -326,7 +326,7 @@ export const MOCK_HCS_FEED: HcsFeedItem[] = [
       ts: T0 + 62_000,
       data: {
         approved: true,
-        amountInTinybar: 24_700_000_000n,
+        amountInTinybar: 1_236_000_000n,
         expectedOutUsdc: 24_000_000n,
         slippageBps: 38,
         quoteAgeMs: 4_200,
@@ -345,7 +345,7 @@ export const MOCK_HCS_FEED: HcsFeedItem[] = [
       origin: "real",
       ts: T0 + 70_000,
       data: {
-        amountInTinybar: 24_700_000_000n,
+        amountInTinybar: 1_236_000_000n,
         amountOutUsdc: 24_042_000n,
         txId: "0x8b4e2f19a3c70d5e6b1a9f4c8d2e7a3b5c9d1e4f6a8b0c2d4e6f8a0b2c4d6e8f",
       },
@@ -409,7 +409,7 @@ export const MOCK_TREASURY_BALANCES: TreasuryBalances = {
 export const MOCK_SWAP_QUOTE: SwapQuote = {
   dex: "saucerswap",
   route: ["WHBAR (0.0.15058)", "USDC (0.0.429274)"],
-  amountInTinybar: 24_700_000_000n, // 247.00 HBAR
+  amountInTinybar: 1_236_000_000n, // 12.36 HBAR (12.24 quote + 1% headroom)
   amountOutUsdc: 24_042_000n, // 24.04 USDC
   minAmountOutUsdc: 23_800_000n, // 23.80 USDC
   expectedSlippageBps: 38,
@@ -432,7 +432,7 @@ export const MOCK_GUARDRAILS_PASS: GuardrailResult = {
     { name: "quoteAge", ok: true, detail: "4.2 s <= 30.0 s max" },
     { name: "minSavings", ok: true, detail: "4.80 USDC >= 2.00 USDC min" },
     { name: "reserve", ok: true, detail: "1,008.00 HBAR post-swap >= 200.00 HBAR floor" },
-    { name: "amountLimit", ok: true, detail: "247.00 HBAR <= 500.00 HBAR limit" },
+    { name: "amountLimit", ok: true, detail: "12.36 HBAR <= 50.00 HBAR limit" },
   ],
 };
 
@@ -444,7 +444,7 @@ export const MOCK_GUARDRAILS_REJECT: GuardrailResult = {
     { name: "quoteAge", ok: false, detail: "41.5 s > 30.0 s max (stale quote)" },
     { name: "minSavings", ok: true, detail: "4.80 USDC >= 2.00 USDC min" },
     { name: "reserve", ok: true, detail: "1,008.00 HBAR post-swap >= 200.00 HBAR floor" },
-    { name: "amountLimit", ok: true, detail: "247.00 HBAR <= 500.00 HBAR limit" },
+    { name: "amountLimit", ok: true, detail: "12.36 HBAR <= 50.00 HBAR limit" },
   ],
 };
 
@@ -468,7 +468,7 @@ export const MOCK_LEDGER: LedgerEntry[] = [
     coalitionId: MOCK_COALITION_ID,
     account: "treasury.pactdemo.eth",
     direction: "out",
-    amount: 24_700_000_000n,
+    amount: 1_236_000_000n,
     unit: "tinybar",
     counterparty: "SaucerSwap V2 Router",
     memo: "HBAR -> USDC swap input (guardrails passed)",

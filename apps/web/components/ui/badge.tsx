@@ -3,17 +3,19 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const badgeVariants = cva(
-  "inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-medium whitespace-nowrap transition-colors",
+  "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[14px] leading-tight font-medium whitespace-nowrap transition-colors",
   {
     variants: {
       variant: {
-        default: "border-transparent bg-primary text-primary-foreground",
-        secondary: "border-border bg-secondary text-secondary-foreground",
-        outline: "border-border text-foreground",
-        success: "border-emerald-500/30 bg-emerald-500/10 text-emerald-400",
-        warning: "border-amber-500/30 bg-amber-500/10 text-amber-300",
-        danger: "border-rose-500/30 bg-rose-500/10 text-rose-400",
-        info: "border-sky-500/30 bg-sky-500/10 text-sky-300",
+        default: "border-ink bg-ink text-paper",
+        secondary: "border-engrave/60 bg-paper text-ink",
+        outline: "border-engrave bg-transparent text-ink",
+        success: "border-note bg-note/10 text-note",
+        warning: "border-engrave border-dashed bg-transparent text-ink-muted",
+        danger: "border-seal bg-seal/10 text-seal",
+        info: "border-ink/50 bg-paper text-ink",
+        real: "border-ink bg-transparent text-ink",
+        simulated: "border-dashed border-engrave bg-transparent text-ink-muted",
       },
     },
     defaultVariants: {

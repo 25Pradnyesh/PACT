@@ -9,10 +9,11 @@ import type {
 } from "@pact/core";
 import { AgentCards } from "@/components/coalition/agent-cards";
 import { HcsFeed, type HcsFeedEntry } from "@/components/coalition/hcs-feed";
+import { PactCertificate } from "@/components/coalition/pact-certificate";
 import { SavingsBreakdown } from "@/components/coalition/savings-breakdown";
 import { StateTimeline } from "@/components/coalition/state-timeline";
 import { StateGate } from "@/components/state-gate";
-import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 export type DemoViewMode =
   | "settled"
@@ -37,10 +38,10 @@ export interface CoalitionLiveViewProps {
 const MODE_LABELS: { mode: DemoViewMode; label: string }[] = [
   { mode: "settled", label: "Settled" },
   { mode: "loading", label: "Loading" },
-  { mode: "waiting-chain", label: "Waiting Chain" },
+  { mode: "waiting-chain", label: "Waiting" },
   { mode: "breach", label: "Breached" },
   { mode: "expired", label: "Expired" },
-  { mode: "error", label: "RPC Error" },
+  { mode: "error", label: "Error" },
 ];
 
 export function CoalitionLiveView({
@@ -85,53 +86,64 @@ export function CoalitionLiveView({
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-            Coalition Live
+          <h1 className="font-serif text-[28px] font-semibold leading-[1.2] tracking-tight text-ink">
+            Coalition live
           </h1>
-          <p className="text-sm text-muted-foreground">
-            Deterministic group purchasing with on-chain escrow and HCS audit trail.
+          <p className="mt-1 text-[14px] text-ink-muted">
+            Group purchasing underwritten in escrow with an ordered consensus log.
           </p>
         </div>
 
-        {/* Dev-only state switcher for inspecting all required UI states */}
+        {/* Dev state switcher styled as a segmented control */}
         <div
           role="group"
           aria-label="Preview UI state"
-          className="flex flex-wrap items-center gap-1 rounded-lg border border-border bg-card p-1"
+          className="inline-flex flex-wrap items-center rounded-[6px] border border-engrave bg-surface p-0.5"
         >
-          <span className="px-2 text-[11px] font-medium text-muted-foreground">
-            State:
-          </span>
-          {MODE_LABELS.map((item) => (
-            <Button
-              key={item.mode}
-              type="button"
-              size="xs"
-              variant={mode === item.mode ? "default" : "ghost"}
-              onClick={() => setMode(item.mode)}
-              aria-pressed={mode === item.mode}
-            >
-              {item.label}
-            </Button>
-          ))}
+          {MODE_LABELS.map((item) => {
+            const active = mode === item.mode;
+            return (
+              <button
+                key={item.mode}
+                type="button"
+                onClick={() => setMode(item.mode)}
+                aria-pressed={active}
+                className={cn(
+                  "rounded-[4px] px-2.5 py-1 text-[14px] font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ink",
+                  active
+                    ? "bg-ink text-paper"
+                    : "text-ink-muted hover:text-ink",
+                )}
+              >
+                {item.label}
+              </button>
+            );
+          })}
         </div>
       </div>
 
       <StateGate loadState={activeLoadState} coalitionState={activeCoalition.state}>
+        <PactCertificate coalition={activeCoalition} agents={agents} />
+
         <StateTimeline
           state={activeCoalition.state}
           coalitionId={activeCoalition.id}
           skuId={activeCoalition.skuId}
         />
 
-        <AgentCards agents={agents} members={activeCoalition.members} />
-
-        <SavingsBreakdown
-          quotes={quotes}
-          members={activeCoalition.members}
-          economics={activeCoalition.economics}
-          minSavingsUsdc={minSavingsUsdc}
-        />
+        <div className="grid items-start gap-6 lg:grid-cols-12">
+          <div className="lg:col-span-8">
+            <SavingsBreakdown
+              quotes={quotes}
+              members={activeCoalition.members}
+              economics={activeCoalition.economics}
+              minSavingsUsdc={minSavingsUsdc}
+            />
+          </div>
+          <div className="lg:col-span-4">
+            <AgentCards agents={agents} members={activeCoalition.members} />
+          </div>
+        </div>
 
         <HcsFeed items={feed} />
       </StateGate>

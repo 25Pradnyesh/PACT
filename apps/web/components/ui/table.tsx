@@ -6,7 +6,7 @@ function Table({ className, ...props }: React.ComponentProps<"table">) {
     <div className="w-full overflow-x-auto">
       <table
         data-slot="table"
-        className={cn("w-full caption-bottom text-sm", className)}
+        className={cn("w-full caption-bottom border-collapse text-[14px]", className)}
         {...props}
       />
     </div>
@@ -17,7 +17,7 @@ function TableHeader({ className, ...props }: React.ComponentProps<"thead">) {
   return (
     <thead
       data-slot="table-header"
-      className={cn("border-b border-border text-xs uppercase tracking-wider text-muted-foreground", className)}
+      className={cn("border-b border-engrave text-[14px] text-ink-muted", className)}
       {...props}
     />
   );
@@ -38,7 +38,7 @@ function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
     <tr
       data-slot="table-row"
       className={cn(
-        "border-b border-border/60 transition-colors hover:bg-muted/30",
+        "border-b border-engrave/45 transition-colors hover:bg-paper/60",
         className,
       )}
       {...props}
@@ -60,7 +60,7 @@ function TableCell({ className, ...props }: React.ComponentProps<"td">) {
   return (
     <td
       data-slot="table-cell"
-      className={cn("px-3 py-3 align-middle", className)}
+      className={cn("px-3 py-3 align-middle text-ink", className)}
       {...props}
     />
   );

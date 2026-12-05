@@ -1,8 +1,15 @@
-import { ArrowRight, Check, X } from "lucide-react";
+import { Check, X } from "lucide-react";
 import type { GuardrailName, GuardrailResult, SwapQuote } from "@pact/core";
-import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { formatHbar, formatUsdc, formatUtcTime } from "@/lib/format";
 
 export interface SwapDecisionCardProps {
@@ -11,21 +18,33 @@ export interface SwapDecisionCardProps {
 }
 
 const GUARDRAIL_LABELS: Record<GuardrailName, string> = {
-  slippage: "Max Slippage",
-  quoteAge: "Quote Freshness",
-  minSavings: "Min Net Savings",
-  reserve: "Reserve Floor",
-  amountLimit: "Max Swap Amount",
+  slippage: "Maximum slippage",
+  quoteAge: "Quote freshness",
+  minSavings: "Minimum net savings",
+  reserve: "Reserve floor",
+  amountLimit: "Maximum swap amount",
 };
+
+function splitDetail(detail: string): { measured: string; limit: string } {
+  const match = detail.match(/^(.*?)\s*(<=|>=|≤|≥|<|>)\s*(.+)$/);
+  if (!match) {
+    return { measured: detail, limit: "Policy limit" };
+  }
+  const [, left, op, right] = match;
+  return {
+    measured: left.trim(),
+    limit: `${op} ${right.trim()}`,
+  };
+}
 
 export function SwapDecisionCard({ quote, guardrails }: SwapDecisionCardProps) {
   return (
     <Card>
-      <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+      <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <CardTitle>SaucerSwap Decision &amp; 5 Guardrails</CardTitle>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Deterministic pre-swap checks before converting HBAR → USDC
+          <CardTitle>SaucerSwap approval slip</CardTitle>
+          <p className="mt-1 text-[14px] text-ink-muted">
+            Pre-swap verification before converting HBAR to USDC.
           </p>
         </div>
 
@@ -35,80 +54,86 @@ export function SwapDecisionCard({ quote, guardrails }: SwapDecisionCardProps) {
           ) : (
             <X className="size-3.5" aria-hidden="true" />
           )}
-          <span>{guardrails.ok ? "Approved (5/5 passed)" : `Rejected (${guardrails.failures.length} failed)`}</span>
+          <span>
+            {guardrails.ok
+              ? "Approved (5 of 5 passed)"
+              : `Rejected (${guardrails.failures.length} failed)`}
+          </span>
         </Badge>
       </CardHeader>
 
-      <CardContent className="space-y-4">
-        <div className="grid gap-3 rounded-lg border border-border/60 bg-background/50 p-3.5 text-xs sm:grid-cols-4">
+      <CardContent className="space-y-5">
+        {/* Quote summary strip */}
+        <dl className="grid gap-4 rounded-[6px] border border-engrave/60 bg-paper p-4 text-[14px] sm:grid-cols-4">
           <div>
-            <p className="text-muted-foreground">Route ({quote.dex})</p>
-            <p className="mt-1 flex items-center gap-1 font-mono text-foreground">
-              <span>{quote.route[0]?.split(" ")[0] ?? "WHBAR"}</span>
-              <ArrowRight className="size-3 text-muted-foreground" aria-hidden="true" />
-              <span>{quote.route[1]?.split(" ")[0] ?? "USDC"}</span>
-            </p>
+            <dt className="text-ink-muted">Route ({quote.dex})</dt>
+            <dd className="mt-1 font-medium text-ink">
+              {quote.route[0]?.split(" ")[0] ?? "WHBAR"} to{" "}
+              {quote.route[1]?.split(" ")[0] ?? "USDC"}
+            </dd>
           </div>
           <div>
-            <p className="text-muted-foreground">Input Amount</p>
-            <p className="mt-1 font-mono font-semibold tabular-nums">
+            <dt className="text-ink-muted">Input amount</dt>
+            <dd className="mt-1 font-semibold text-ink tabular-nums">
               {formatHbar(quote.amountInTinybar, 2)}
-            </p>
+            </dd>
           </div>
           <div>
-            <p className="text-muted-foreground">Expected / Min Out</p>
-            <p className="mt-1 font-mono font-semibold tabular-nums">
+            <dt className="text-ink-muted">Expected / min output</dt>
+            <dd className="mt-1 font-semibold text-ink tabular-nums">
               {formatUsdc(quote.amountOutUsdc)} / {formatUsdc(quote.minAmountOutUsdc)}
-            </p>
+            </dd>
           </div>
           <div>
-            <p className="text-muted-foreground">Quote Timestamp</p>
-            <p className="mt-1 font-mono tabular-nums">
+            <dt className="text-ink-muted">Quote timestamp</dt>
+            <dd className="mt-1 text-ink tabular-nums">
               {formatUtcTime(quote.fetchedAt)}
-            </p>
+            </dd>
           </div>
-        </div>
+        </dl>
 
-        <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
-          {guardrails.checks.map((check) => (
-            <li
-              key={check.name}
-              className={cn(
-                "flex flex-col justify-between gap-2 rounded-lg border p-3 text-xs",
-                check.ok
-                  ? "border-emerald-500/30 bg-emerald-500/10"
-                  : "border-rose-500/40 bg-rose-500/10",
-              )}
-            >
-              <div className="flex items-center justify-between gap-1.5">
-                <span className="font-semibold text-foreground">
-                  {GUARDRAIL_LABELS[check.name]}
-                </span>
-                <span
-                  className={cn(
-                    "inline-flex items-center gap-1 font-mono text-[11px] font-semibold",
-                    check.ok ? "text-emerald-400" : "text-rose-400",
-                  )}
-                >
-                  {check.ok ? (
-                    <>
-                      <Check className="size-3.5" aria-hidden="true" />
-                      <span>PASS</span>
-                    </>
-                  ) : (
-                    <>
-                      <X className="size-3.5" aria-hidden="true" />
-                      <span>FAIL</span>
-                    </>
-                  )}
-                </span>
-              </div>
-              <p className="font-mono text-[11px] text-muted-foreground">
-                {check.detail}
-              </p>
-            </li>
-          ))}
-        </ul>
+        {/* Five guardrails as a ruled approval slip table */}
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Rule</TableHead>
+              <TableHead>Measured</TableHead>
+              <TableHead>Limit</TableHead>
+              <TableHead className="text-right">Decision</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {guardrails.checks.map((check) => {
+              const { measured, limit } = splitDetail(check.detail);
+              return (
+                <TableRow key={check.name}>
+                  <TableCell className="font-medium text-ink whitespace-nowrap">
+                    {GUARDRAIL_LABELS[check.name]}
+                  </TableCell>
+                  <TableCell className="text-ink tabular-nums">
+                    {measured}
+                  </TableCell>
+                  <TableCell className="text-ink-muted tabular-nums">
+                    {limit}
+                  </TableCell>
+                  <TableCell className="text-right whitespace-nowrap">
+                    {check.ok ? (
+                      <span className="inline-flex items-center gap-1.5 font-semibold text-note">
+                        <Check className="size-4" aria-hidden="true" />
+                        <span>Passed</span>
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1.5 font-semibold text-seal">
+                        <X className="size-4" aria-hidden="true" />
+                        <span>Failed</span>
+                      </span>
+                    )}
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
       </CardContent>
     </Card>
   );

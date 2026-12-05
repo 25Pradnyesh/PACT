@@ -1,4 +1,3 @@
-import { Coins, ShieldCheck, Wallet } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatHbar, formatUsdc } from "@/lib/format";
 
@@ -17,61 +16,47 @@ export function TreasuryBalances({
     hbarTinybar > reserveFloorTinybar ? hbarTinybar - reserveFloorTinybar : 0n;
 
   return (
-    <section aria-labelledby="balances-heading" className="grid gap-3 sm:grid-cols-3">
-      <h2 id="balances-heading" className="sr-only">
-        Treasury Balances
-      </h2>
+    <Card>
+      <CardHeader className="pb-2">
+        <CardTitle>Treasury balances</CardTitle>
+        <p className="text-[14px] text-ink-muted">
+          Operating balances and retained reserve floor.
+        </p>
+      </CardHeader>
 
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between pb-2">
-          <CardTitle className="text-xs font-medium text-muted-foreground">
-            HBAR Balance
-          </CardTitle>
-          <Wallet className="size-4 text-sky-400" aria-hidden="true" />
-        </CardHeader>
-        <CardContent>
-          <p className="font-mono text-xl font-semibold tabular-nums">
-            {formatHbar(hbarTinybar, 2)}
-          </p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Free above floor: {formatHbar(freeHbar, 2)}
-          </p>
-        </CardContent>
-      </Card>
+      <CardContent>
+        <dl className="divide-y divide-engrave/50">
+          <div className="py-3.5 first:pt-1">
+            <dt className="text-[14px] text-ink-muted">HBAR balance</dt>
+            <dd className="mt-1 font-serif text-[20px] font-semibold text-ink tabular-nums">
+              {formatHbar(hbarTinybar, 2)}
+            </dd>
+            <p className="mt-0.5 text-[14px] text-ink-muted tabular-nums">
+              Free above floor: {formatHbar(freeHbar, 2)}
+            </p>
+          </div>
 
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between pb-2">
-          <CardTitle className="text-xs font-medium text-muted-foreground">
-            USDC Balance
-          </CardTitle>
-          <Coins className="size-4 text-emerald-400" aria-hidden="true" />
-        </CardHeader>
-        <CardContent>
-          <p className="font-mono text-xl font-semibold tabular-nums">
-            {formatUsdc(usdcMicro, 2)}
-          </p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Post-settlement residual after 24.00 USDC invoice
-          </p>
-        </CardContent>
-      </Card>
+          <div className="py-3.5">
+            <dt className="text-[14px] text-ink-muted">USDC balance</dt>
+            <dd className="mt-1 font-serif text-[20px] font-semibold text-ink tabular-nums">
+              {formatUsdc(usdcMicro, 2)}
+            </dd>
+            <p className="mt-0.5 text-[14px] text-ink-muted">
+              Residual dust after paying the 24.00 USDC invoice.
+            </p>
+          </div>
 
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between pb-2">
-          <CardTitle className="text-xs font-medium text-muted-foreground">
-            Reserve Floor Policy
-          </CardTitle>
-          <ShieldCheck className="size-4 text-amber-400" aria-hidden="true" />
-        </CardHeader>
-        <CardContent>
-          <p className="font-mono text-xl font-semibold tabular-nums">
-            {formatHbar(reserveFloorTinybar, 2)}
-          </p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Hard minimum retained for gas &amp; operations
-          </p>
-        </CardContent>
-      </Card>
-    </section>
+          <div className="py-3.5 last:pb-0">
+            <dt className="text-[14px] text-ink-muted">Reserve floor policy</dt>
+            <dd className="mt-1 font-serif text-[20px] font-semibold text-ink tabular-nums">
+              {formatHbar(reserveFloorTinybar, 2)}
+            </dd>
+            <p className="mt-0.5 text-[14px] text-ink-muted">
+              Hard minimum retained for gas and operations.
+            </p>
+          </div>
+        </dl>
+      </CardContent>
+    </Card>
   );
 }

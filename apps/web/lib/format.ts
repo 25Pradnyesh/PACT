@@ -64,3 +64,10 @@ export function truncateHex(hex: string, head = 6, tail = 4): string {
   if (hex.length <= head + tail + 2) return hex;
   return `${hex.slice(0, head)}…${hex.slice(-tail)}`;
 }
+
+/**
+ * Truncate any long identifier in the middle for compact register display.
+ */
+export function truncateMiddle(value: string, head = 12, tail = 8): string {
+  return truncateHex(value, head, tail);
+}

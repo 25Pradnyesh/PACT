@@ -1,4 +1,4 @@
-import { CheckCircle2, XCircle } from "lucide-react";
+import { Check, X } from "lucide-react";
 import type { CoalitionMember, EconomicsResult, SupplierQuote } from "@pact/core";
 import { OriginBadge } from "@/components/origin-badge";
 import { Badge } from "@/components/ui/badge";
@@ -49,86 +49,82 @@ export function SavingsBreakdown({
     <Card>
       <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <CardTitle>Savings Breakdown</CardTitle>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Individual baseline quotes vs. pooled coalition cost (6-dec USDC integer math)
+          <CardTitle>Savings breakdown</CardTitle>
+          <p className="mt-1 text-[14px] text-ink-muted">
+            Individual baseline quotes compared against pooled coalition cost in integer USDC.
           </p>
         </div>
 
         <Badge variant={pass ? "success" : "danger"}>
           {pass ? (
-            <CheckCircle2 className="size-3.5" aria-hidden="true" />
+            <Check className="size-3.5" aria-hidden="true" />
           ) : (
-            <XCircle className="size-3.5" aria-hidden="true" />
+            <X className="size-3.5" aria-hidden="true" />
           )}
           <span>
-            {pass ? "Passes" : "Fails"} min savings ({formatUsdc(minSavingsUsdc)})
+            {pass ? "Passes" : "Fails"} minimum ({formatUsdc(minSavingsUsdc)})
           </span>
         </Badge>
       </CardHeader>
 
       <CardContent className="space-y-5">
-        {/* Waterfall-style horizontal bars */}
-        <div className="space-y-3 rounded-lg border border-border/60 bg-background/50 p-4">
-          <div className="space-y-1">
-            <div className="flex items-center justify-between text-xs">
-              <span className="text-muted-foreground">
-                Sum of 3 Individual Baselines
-              </span>
-              <span className="font-mono font-semibold tabular-nums">
+        {/* Comparison bars */}
+        <div className="space-y-3.5 rounded-[6px] border border-engrave/60 bg-paper p-4">
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between gap-2 text-[14px]">
+              <span className="text-ink-muted">Sum of three individual baselines</span>
+              <span className="font-semibold text-ink tabular-nums">
                 {formatUsdc(baselineTotal)}
               </span>
             </div>
-            <div className="h-2.5 w-full overflow-hidden rounded-full bg-muted">
-              <div
-                className="h-full rounded-full bg-zinc-400"
-                style={{ width: "100%" }}
-              />
+            <div className="h-2 w-full overflow-hidden rounded-full bg-engrave/25">
+              <div className="h-full rounded-full bg-engrave" style={{ width: "100%" }} />
             </div>
           </div>
 
-          <div className="space-y-1">
-            <div className="flex items-center justify-between text-xs">
-              <span className="text-muted-foreground">
-                Coalition Total Cost (Supplier {coalitionQuote ? formatUsdc(coalitionQuote.priceUsdc) : "—"} + UW + Swap + Chain)
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between gap-2 text-[14px]">
+              <span className="text-ink-muted">
+                Coalition cost (supplier{" "}
+                {coalitionQuote ? formatUsdc(coalitionQuote.priceUsdc) : "—"} plus fees)
               </span>
-              <span className="font-mono font-semibold tabular-nums">
+              <span className="font-semibold text-ink tabular-nums">
                 {formatUsdc(coalitionCost)}
               </span>
             </div>
-            <div className="h-2.5 w-full overflow-hidden rounded-full bg-muted">
+            <div className="h-2 w-full overflow-hidden rounded-full bg-engrave/25">
               <div
-                className="h-full rounded-full bg-sky-400"
+                className="h-full rounded-full bg-ink"
                 style={{ width: `${pctWidth(coalitionCost, baselineTotal)}%` }}
               />
             </div>
           </div>
 
-          <div className="space-y-1">
-            <div className="flex items-center justify-between text-xs">
-              <span className="font-medium text-emerald-400">Net Savings</span>
-              <span className="font-mono font-semibold text-emerald-400 tabular-nums">
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between gap-2 text-[14px]">
+              <span className="font-medium text-note">Net savings</span>
+              <span className="font-semibold text-note tabular-nums">
                 {formatUsdc(netSavings)}
               </span>
             </div>
-            <div className="h-2.5 w-full overflow-hidden rounded-full bg-muted">
+            <div className="h-2 w-full overflow-hidden rounded-full bg-engrave/25">
               <div
-                className="h-full rounded-full bg-emerald-400"
+                className="h-full rounded-full bg-note"
                 style={{ width: `${pctWidth(netSavings, baselineTotal)}%` }}
               />
             </div>
           </div>
         </div>
 
-        {/* Per-buyer table */}
+        {/* Per-buyer ruled table */}
         <Table>
           <TableHeader>
             <TableRow>
               <TableHead>Buyer</TableHead>
               <TableHead className="text-right">Baseline</TableHead>
-              <TableHead className="text-right">Coalition Share</TableHead>
-              <TableHead className="text-right">Buyer Net Savings</TableHead>
-              <TableHead className="text-right">Quote Origin</TableHead>
+              <TableHead className="text-right">Coalition share</TableHead>
+              <TableHead className="text-right">Buyer savings</TableHead>
+              <TableHead className="text-right">Origin</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -140,14 +136,16 @@ export function SavingsBreakdown({
 
               return (
                 <TableRow key={member.ensName}>
-                  <TableCell className="font-mono text-xs">{member.ensName}</TableCell>
-                  <TableCell className="text-right font-mono text-xs tabular-nums">
+                  <TableCell className="font-medium text-ink">
+                    {member.ensName}
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">
                     {formatUsdc(baseline)}
                   </TableCell>
-                  <TableCell className="text-right font-mono text-xs tabular-nums">
+                  <TableCell className="text-right tabular-nums">
                     {formatUsdc(share)}
                   </TableCell>
-                  <TableCell className="text-right font-mono text-xs font-semibold text-emerald-400 tabular-nums">
+                  <TableCell className="text-right font-semibold text-note tabular-nums">
                     +{formatUsdc(saved)}
                   </TableCell>
                   <TableCell className="text-right">
