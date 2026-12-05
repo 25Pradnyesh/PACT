@@ -37,3 +37,6 @@ contracts/types/
 
 # design handoff package (source of truth for visuals, too large to commit)
 PACT-Design-Assets-HD/
+
+.vercel
+.env*

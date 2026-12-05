@@ -22,7 +22,7 @@ PACT lets three buyer agents form a temporary group to buy market-data API credi
 
 Later runs with `pnpm scenario all` append more coalitions to the same topic.
 
-Live demo: _Vercel URL coming_
+Live demo: https://pact-rose-two.vercel.app
 
 Video: _coming_
 
