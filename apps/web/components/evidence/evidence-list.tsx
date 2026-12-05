@@ -1,36 +1,31 @@
 "use client";
 
 import { useState } from "react";
-import {
-  ArrowLeftRight,
-  Check,
-  Copy,
-  ExternalLink,
-  FileCode2,
-  Globe,
-  Hash,
-  MessageSquareText,
-} from "lucide-react";
+import { Check, Copy } from "lucide-react";
 import type { EvidenceItem, EvidenceKind } from "@pact/core";
 import { OriginBadge } from "@/components/origin-badge";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { truncateMiddle } from "@/lib/format";
 
 export interface EvidenceListProps {
   items: EvidenceItem[];
 }
 
-const KIND_META: Record<
-  EvidenceKind,
-  { label: string; icon: typeof FileCode2 }
-> = {
-  contract: { label: "Contract", icon: FileCode2 },
-  tx: { label: "Transaction", icon: Hash },
-  hcs: { label: "HCS Topic", icon: MessageSquareText },
-  ens: { label: "ENS Record", icon: Globe },
-  swap: { label: "SaucerSwap", icon: ArrowLeftRight },
+const KIND_LABELS: Record<EvidenceKind, string> = {
+  contract: "Contract",
+  tx: "Transaction",
+  hcs: "HCS topic",
+  ens: "ENS record",
+  swap: "SaucerSwap",
 };
+
+function explorerLinkLabel(item: EvidenceItem): string {
+  if (item.kind === "ens" || (item.href && item.href.includes("ens.domains"))) {
+    return "View on ENS";
+  }
+  return "View on HashScan";
+}
 
 export function EvidenceList({ items }: EvidenceListProps) {
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
@@ -49,48 +44,59 @@ export function EvidenceList({ items }: EvidenceListProps) {
 
   return (
     <Card>
-      <CardHeader className="flex flex-row items-center justify-between gap-2">
+      <CardHeader className="flex flex-row items-baseline justify-between gap-3">
         <div>
-          <CardTitle>On-Chain &amp; ENS Sponsor Evidence</CardTitle>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Every contract address, Hedera tx, HCS topic sequence, SaucerSwap tx, and Sepolia ENS record
+          <CardTitle>Evidence register</CardTitle>
+          <p className="mt-1 text-[14px] text-ink-muted">
+            Contract address, Hedera transactions, HCS topic sequence, SaucerSwap swap, and Sepolia ENS records.
           </p>
         </div>
-        <Badge variant="outline" className="font-mono">
+        <span className="shrink-0 text-[14px] text-ink-muted tabular-nums">
           {items.length} records
-        </Badge>
+        </span>
       </CardHeader>
 
       <CardContent>
-        <ul className="divide-y divide-border/60">
+        {/* Column headers on medium+ viewports */}
+        <div
+          aria-hidden="true"
+          className="hidden border-b border-engrave pb-2.5 text-[14px] font-medium text-ink-muted md:grid md:grid-cols-[110px_minmax(0,1.25fr)_minmax(0,1fr)_auto] md:gap-4"
+        >
+          <span>Kind</span>
+          <span>Record</span>
+          <span>Identifier</span>
+          <span className="text-right">Verification</span>
+        </div>
+
+        <ul className="divide-y divide-engrave/50">
           {items.map((item, idx) => {
             const key = `${item.kind}-${idx}-${item.value}`;
-            const meta = KIND_META[item.kind];
-            const Icon = meta.icon;
             const isCopied = copiedKey === key;
 
             return (
               <li
                 key={key}
-                className="flex flex-col gap-3 py-3.5 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
+                className="flex flex-col gap-2.5 py-3.5 last:pb-0 md:grid md:grid-cols-[110px_minmax(0,1.25fr)_minmax(0,1fr)_auto] md:items-center md:gap-4"
               >
-                <div className="min-w-0 space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Badge variant="secondary" className="gap-1">
-                      <Icon className="size-3" aria-hidden="true" />
-                      <span>{meta.label}</span>
-                    </Badge>
-                    <span className="text-sm font-medium text-foreground">
-                      {item.label}
-                    </span>
-                    <OriginBadge origin={item.origin} />
-                  </div>
-                  <p className="break-all font-mono text-xs text-muted-foreground">
-                    {item.value}
-                  </p>
+                <span className="text-[14px] font-medium text-ink-muted">
+                  {KIND_LABELS[item.kind]}
+                </span>
+
+                <div className="flex flex-wrap items-center gap-2 min-w-0">
+                  <span className="text-[14px] font-medium text-ink">
+                    {item.label}
+                  </span>
+                  <OriginBadge origin={item.origin} />
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0">
+                <p
+                  className="truncate font-mono text-[14px] text-ink-muted"
+                  title={item.value}
+                >
+                  {truncateMiddle(item.value, 10, 8)}
+                </p>
+
+                <div className="flex flex-wrap items-center gap-3 md:justify-end">
                   <Button
                     type="button"
                     size="sm"
@@ -100,7 +106,7 @@ export function EvidenceList({ items }: EvidenceListProps) {
                   >
                     {isCopied ? (
                       <>
-                        <Check className="size-3.5 text-emerald-400" aria-hidden="true" />
+                        <Check className="size-3.5 text-note" aria-hidden="true" />
                         <span>Copied</span>
                       </>
                     ) : (
@@ -116,10 +122,9 @@ export function EvidenceList({ items }: EvidenceListProps) {
                       href={item.href}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex h-7 items-center gap-1 rounded-[min(var(--radius-md),12px)] border border-border bg-background px-2.5 text-[0.8rem] font-medium text-foreground transition-colors outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
+                      className="rounded-[4px] py-1 text-[14px] font-medium text-ink underline decoration-engrave underline-offset-4 transition-colors outline-none hover:decoration-ink focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface whitespace-nowrap"
                     >
-                      <span>Open</span>
-                      <ExternalLink className="size-3.5" aria-hidden="true" />
+                      {explorerLinkLabel(item)}
                     </a>
                   )}
                 </div>

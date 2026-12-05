@@ -1,14 +1,5 @@
-import {
-  CheckCircle2,
-  Clock,
-  Globe,
-  Landmark,
-  Package,
-  Shield,
-  User,
-} from "lucide-react";
+import { Check, Clock } from "lucide-react";
 import type { AgentIdentity, CoalitionMember, Role } from "@pact/core";
-import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatHbar, truncateHex } from "@/lib/format";
 
@@ -17,18 +8,18 @@ export interface AgentCardsProps {
   members: CoalitionMember[];
 }
 
-function roleIcon(role: Role) {
+function roleLabel(role: Role): string {
   switch (role) {
     case "buyer":
-      return User;
+      return "Buyer";
     case "underwriter":
-      return Shield;
+      return "Underwriter";
     case "treasury":
-      return Landmark;
+      return "Treasury";
     case "supplier":
-      return Package;
+      return "Supplier";
     case "orchestrator":
-      return Globe;
+      return "Orchestrator";
   }
 }
 
@@ -36,104 +27,100 @@ export function AgentCards({ agents, members }: AgentCardsProps) {
   const memberByEns = new Map(members.map((m) => [m.ensName, m]));
 
   return (
-    <section aria-labelledby="agents-heading" className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="agents-heading" className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-          Coalition Agents ({agents.length})
-        </h2>
-        <span className="text-xs text-muted-foreground">
-          Discovered via Sepolia ENS text records
-        </span>
-      </div>
+    <Card>
+      <CardHeader className="pb-2">
+        <div className="flex items-baseline justify-between gap-2">
+          <CardTitle>Coalition directory</CardTitle>
+          <span className="text-[14px] text-ink-muted tabular-nums">
+            {agents.length} agents
+          </span>
+        </div>
+        <p className="text-[14px] text-ink-muted">
+          Identities resolved from Sepolia ENS text records.
+        </p>
+      </CardHeader>
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {agents.map((agent) => {
-          const Icon = roleIcon(agent.role);
-          const member = memberByEns.get(agent.ensName);
+      <CardContent>
+        <ul className="divide-y divide-engrave/50">
+          {agents.map((agent) => {
+            const member = memberByEns.get(agent.ensName);
 
-          return (
-            <Card key={agent.ensName} className="flex flex-col justify-between">
-              <CardHeader className="pb-2">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <span className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-border bg-secondary text-foreground">
-                      <Icon className="size-4" aria-hidden="true" />
-                    </span>
-                    <div className="min-w-0">
-                      <CardTitle className="truncate font-mono text-sm">
-                        {agent.ensName}
-                      </CardTitle>
-                      <p className="mt-1 text-xs capitalize text-muted-foreground">
-                        {agent.role}
-                      </p>
-                    </div>
-                  </div>
-                  {agent.resolvedFromEns ? (
-                    <Badge variant="info">
-                      <Globe className="size-3" aria-hidden="true" />
-                      <span>Resolved via ENS</span>
-                    </Badge>
-                  ) : (
-                    <Badge variant="secondary">
-                      <span>Local config</span>
-                    </Badge>
-                  )}
+            return (
+              <li key={agent.ensName} className="space-y-1.5 py-3.5 first:pt-1 last:pb-0">
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="truncate font-serif text-[16px] font-medium text-ink">
+                    {agent.ensName}
+                  </span>
+                  <span className="shrink-0 text-[14px] text-ink-muted">
+                    {roleLabel(agent.role)}
+                  </span>
                 </div>
-              </CardHeader>
 
-              <CardContent className="space-y-2.5 text-xs">
                 {agent.description && (
-                  <p className="text-muted-foreground">{agent.description}</p>
+                  <p className="text-[14px] text-ink-muted">{agent.description}</p>
                 )}
 
-                <dl className="grid grid-cols-2 gap-x-2 gap-y-1 rounded-lg border border-border/60 bg-background/50 p-2.5 font-mono text-[11px]">
-                  <dt className="text-muted-foreground">Hedera ID</dt>
-                  <dd className="text-right text-foreground">{agent.hederaAccountId}</dd>
+                <dl className="grid grid-cols-2 gap-x-3 gap-y-1 pt-1 text-[14px]">
+                  <dt className="text-ink-muted">Hedera account</dt>
+                  <dd className="text-right text-ink tabular-nums">
+                    {agent.hederaAccountId}
+                  </dd>
+
                   {agent.evmAddress && (
                     <>
-                      <dt className="text-muted-foreground">EVM</dt>
-                      <dd className="text-right text-foreground">
+                      <dt className="text-ink-muted">EVM address</dt>
+                      <dd
+                        className="text-right font-mono text-ink"
+                        title={agent.evmAddress}
+                      >
                         {truncateHex(agent.evmAddress)}
                       </dd>
                     </>
                   )}
+
                   {member && (
                     <>
-                      <dt className="text-muted-foreground">Share</dt>
-                      <dd className="text-right text-foreground tabular-nums">
+                      <dt className="text-ink-muted">Escrow share</dt>
+                      <dd className="text-right font-medium text-ink tabular-nums">
                         {formatHbar(member.shareTinybar, 2)}
                       </dd>
                     </>
                   )}
+
+                  <dt className="text-ink-muted">Directory</dt>
+                  <dd className="text-right text-ink">
+                    {agent.resolvedFromEns ? "Resolved via ENS" : "Local config"}
+                  </dd>
                 </dl>
 
                 {member && (
-                  <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                    <Badge variant={member.deposited ? "success" : "warning"}>
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-1 text-[14px]">
+                    <span className="inline-flex items-center gap-1 text-ink">
                       {member.deposited ? (
-                        <CheckCircle2 className="size-3" aria-hidden="true" />
+                        <Check className="size-3.5 text-note" aria-hidden="true" />
                       ) : (
-                        <Clock className="size-3" aria-hidden="true" />
+                        <Clock className="size-3.5 text-ink-muted" aria-hidden="true" />
                       )}
                       <span>{member.deposited ? "Deposited" : "Pending deposit"}</span>
-                    </Badge>
-                    <Badge variant={member.receiptConfirmed ? "success" : "secondary"}>
+                    </span>
+
+                    <span className="inline-flex items-center gap-1 text-ink-muted">
                       {member.receiptConfirmed ? (
-                        <CheckCircle2 className="size-3" aria-hidden="true" />
+                        <Check className="size-3.5 text-note" aria-hidden="true" />
                       ) : (
-                        <Clock className="size-3" aria-hidden="true" />
+                        <Clock className="size-3.5 text-ink-muted" aria-hidden="true" />
                       )}
                       <span>
                         {member.receiptConfirmed ? "Receipt confirmed" : "No receipt"}
                       </span>
-                    </Badge>
+                    </span>
                   </div>
                 )}
-              </CardContent>
-            </Card>
-          );
-        })}
-      </div>
-    </section>
+              </li>
+            );
+          })}
+        </ul>
+      </CardContent>
+    </Card>
   );
 }

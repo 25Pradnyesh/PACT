@@ -1,7 +1,5 @@
-import { ArrowDownLeft, ArrowUpRight } from "lucide-react";
 import type { LedgerEntry } from "@pact/core";
 import { OriginBadge } from "@/components/origin-badge";
-import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Table,
@@ -20,16 +18,16 @@ export interface LedgerTableProps {
 export function LedgerTable({ entries }: LedgerTableProps) {
   return (
     <Card>
-      <CardHeader className="flex flex-row items-center justify-between gap-2">
+      <CardHeader className="flex flex-row items-baseline justify-between gap-3">
         <div>
-          <CardTitle>Treasury P&amp;L Ledger</CardTitle>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Every inflow/outflow reconciled with HCS &amp; tagged real vs. simulated
+          <CardTitle>Treasury ledger</CardTitle>
+          <p className="mt-1 text-[14px] text-ink-muted">
+            Every inflow and outflow reconciled with HCS and tagged by origin.
           </p>
         </div>
-        <Badge variant="outline" className="font-mono">
+        <span className="shrink-0 text-[14px] text-ink-muted tabular-nums">
           {entries.length} entries
-        </Badge>
+        </span>
       </CardHeader>
 
       <CardContent>
@@ -41,40 +39,41 @@ export function LedgerTable({ entries }: LedgerTableProps) {
               <TableHead className="text-right">Amount</TableHead>
               <TableHead>Counterparty</TableHead>
               <TableHead>Memo</TableHead>
-              <TableHead>Tx</TableHead>
+              <TableHead>Transaction</TableHead>
               <TableHead className="text-right">Origin</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {entries.map((entry) => (
               <TableRow key={entry.id}>
-                <TableCell className="font-mono text-xs text-muted-foreground tabular-nums whitespace-nowrap">
+                <TableCell className="text-ink-muted tabular-nums whitespace-nowrap">
                   {formatUtcTime(entry.ts)}
                 </TableCell>
-                <TableCell>
-                  {entry.direction === "in" ? (
-                    <Badge variant="success">
-                      <ArrowDownLeft className="size-3" aria-hidden="true" />
-                      <span>In</span>
-                    </Badge>
-                  ) : (
-                    <Badge variant="secondary">
-                      <ArrowUpRight className="size-3" aria-hidden="true" />
-                      <span>Out</span>
-                    </Badge>
-                  )}
+                <TableCell className="whitespace-nowrap">
+                  <span
+                    className={
+                      entry.direction === "in"
+                        ? "font-medium text-note"
+                        : "font-medium text-ink-muted"
+                    }
+                  >
+                    {entry.direction === "in" ? "Inflow" : "Outflow"}
+                  </span>
                 </TableCell>
-                <TableCell className="text-right font-mono text-xs font-semibold tabular-nums whitespace-nowrap">
+                <TableCell className="text-right font-semibold text-ink tabular-nums whitespace-nowrap">
                   {entry.direction === "in" ? "+" : "-"}
                   {formatAmount(entry.amount, entry.unit)}
                 </TableCell>
-                <TableCell className="text-xs whitespace-nowrap">
+                <TableCell className="text-ink whitespace-nowrap">
                   {entry.counterparty}
                 </TableCell>
-                <TableCell className="text-xs text-muted-foreground min-w-[200px]">
+                <TableCell className="min-w-[200px] text-ink-muted">
                   {entry.memo}
                 </TableCell>
-                <TableCell className="font-mono text-xs text-muted-foreground whitespace-nowrap">
+                <TableCell
+                  className="font-mono text-ink-muted whitespace-nowrap"
+                  title={entry.txId ?? undefined}
+                >
                   {entry.txId ? truncateHex(entry.txId, 10, 6) : "—"}
                 </TableCell>
                 <TableCell className="text-right">

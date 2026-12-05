@@ -6,7 +6,7 @@ import { GuardrailRejectedBanner, StateGate } from "@/components/state-gate";
 import { LedgerTable } from "@/components/treasury/ledger-table";
 import { SwapDecisionCard } from "@/components/treasury/swap-decision-card";
 import { TreasuryBalances } from "@/components/treasury/treasury-balances";
-import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 export type TreasuryDemoMode =
   | "pass"
@@ -28,11 +28,11 @@ export interface TreasuryViewProps {
 }
 
 const MODE_LABELS: { mode: TreasuryDemoMode; label: string }[] = [
-  { mode: "pass", label: "Guardrails Pass" },
-  { mode: "rejected", label: "Guardrail Reject" },
+  { mode: "pass", label: "Passed" },
+  { mode: "rejected", label: "Rejected" },
   { mode: "loading", label: "Loading" },
-  { mode: "waiting-chain", label: "Waiting Chain" },
-  { mode: "error", label: "RPC Error" },
+  { mode: "waiting-chain", label: "Waiting" },
+  { mode: "error", label: "Error" },
 ];
 
 export function TreasuryView({
@@ -72,34 +72,38 @@ export function TreasuryView({
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-            Agent Treasury
+          <h1 className="font-serif text-[28px] font-semibold leading-[1.2] tracking-tight text-ink">
+            Agent treasury
           </h1>
-          <p className="text-sm text-muted-foreground">
-            SaucerSwap HBAR → USDC execution governed by five deterministic guardrails.
+          <p className="mt-1 text-[14px] text-ink-muted">
+            SaucerSwap HBAR to USDC execution governed by five deterministic guardrails.
           </p>
         </div>
 
         <div
           role="group"
           aria-label="Preview treasury state"
-          className="flex flex-wrap items-center gap-1 rounded-lg border border-border bg-card p-1"
+          className="inline-flex flex-wrap items-center rounded-[6px] border border-engrave bg-surface p-0.5"
         >
-          <span className="px-2 text-[11px] font-medium text-muted-foreground">
-            State:
-          </span>
-          {MODE_LABELS.map((item) => (
-            <Button
-              key={item.mode}
-              type="button"
-              size="xs"
-              variant={mode === item.mode ? "default" : "ghost"}
-              onClick={() => setMode(item.mode)}
-              aria-pressed={mode === item.mode}
-            >
-              {item.label}
-            </Button>
-          ))}
+          {MODE_LABELS.map((item) => {
+            const active = mode === item.mode;
+            return (
+              <button
+                key={item.mode}
+                type="button"
+                onClick={() => setMode(item.mode)}
+                aria-pressed={active}
+                className={cn(
+                  "rounded-[4px] px-2.5 py-1 text-[14px] font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ink",
+                  active
+                    ? "bg-ink text-paper"
+                    : "text-ink-muted hover:text-ink",
+                )}
+              >
+                {item.label}
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -108,13 +112,18 @@ export function TreasuryView({
           <GuardrailRejectedBanner failures={activeGuardrails.failures} />
         )}
 
-        <TreasuryBalances
-          hbarTinybar={hbarTinybar}
-          usdcMicro={usdcMicro}
-          reserveFloorTinybar={reserveFloorTinybar}
-        />
-
-        <SwapDecisionCard quote={quote} guardrails={activeGuardrails} />
+        <div className="grid items-start gap-6 lg:grid-cols-12">
+          <div className="min-w-0 lg:col-span-8">
+            <SwapDecisionCard quote={quote} guardrails={activeGuardrails} />
+          </div>
+          <div className="min-w-0 lg:col-span-4">
+            <TreasuryBalances
+              hbarTinybar={hbarTinybar}
+              usdcMicro={usdcMicro}
+              reserveFloorTinybar={reserveFloorTinybar}
+            />
+          </div>
+        </div>
 
         <LedgerTable entries={ledger} />
       </StateGate>
