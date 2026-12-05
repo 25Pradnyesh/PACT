@@ -141,7 +141,7 @@ export function HcsFeed({ items }: HcsFeedProps) {
         <div>
           <CardTitle>Consensus event log</CardTitle>
           <p className="mt-1 text-[14px] text-ink-muted">
-            Ordered attestations recorded on the Hedera Consensus Service topic.
+            Every agent decision, in the order Hedera stamped it
           </p>
         </div>
         <span className="shrink-0 text-[14px] text-ink-muted tabular-nums">

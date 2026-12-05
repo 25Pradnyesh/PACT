@@ -17,7 +17,7 @@ export function PactCertificate({ coalition, agents }: PactCertificateProps) {
     : "Savings pending";
 
   const comparisonText = economics
-    ? `${formatUsdc(economics.baselineTotalUsdc)} bought alone → ${formatUsdc(economics.coalitionCostUsdc)} together`
+    ? `${formatUsdc(economics.baselineTotalUsdc)} bought alone, ${formatUsdc(economics.coalitionCostUsdc)} together`
     : "Economics check awaiting supplier quotes";
 
   return (

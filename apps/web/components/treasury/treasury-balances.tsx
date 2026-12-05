@@ -20,7 +20,7 @@ export function TreasuryBalances({
       <CardHeader className="pb-2">
         <CardTitle>Treasury balances</CardTitle>
         <p className="text-[14px] text-ink-muted">
-          Operating balances and retained reserve floor.
+          What the treasury holds and the floor it never spends
         </p>
       </CardHeader>
 
@@ -42,7 +42,7 @@ export function TreasuryBalances({
               {formatUsdc(usdcMicro, 2)}
             </dd>
             <p className="mt-0.5 text-[14px] text-ink-muted">
-              Residual dust after paying the 24.00 USDC invoice.
+              Left over after paying the 24.00 USDC invoice
             </p>
           </div>
 
@@ -52,7 +52,7 @@ export function TreasuryBalances({
               {formatHbar(reserveFloorTinybar, 2)}
             </dd>
             <p className="mt-0.5 text-[14px] text-ink-muted">
-              Hard minimum retained for gas and operations.
+              Kept back for gas
             </p>
           </div>
         </dl>

@@ -90,7 +90,7 @@ export function CoalitionLiveView({
             Coalition live
           </h1>
           <p className="mt-1 text-[14px] text-ink-muted">
-            Group purchasing underwritten in escrow with an ordered consensus log.
+            Three buyer agents pool HBAR in escrow, an underwriter guarantees delivery, every step is logged on Hedera
           </p>
         </div>
 
@@ -109,7 +109,7 @@ export function CoalitionLiveView({
                 onClick={() => setMode(item.mode)}
                 aria-pressed={active}
                 className={cn(
-                  "rounded-[4px] px-2.5 py-1 text-[14px] font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ink",
+                  "min-h-11 rounded-[4px] px-3 text-[14px] sm:min-h-8 font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ink",
                   active
                     ? "bg-ink text-paper"
                     : "text-ink-muted hover:text-ink",

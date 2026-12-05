@@ -51,7 +51,7 @@ export function SavingsBreakdown({
         <div>
           <CardTitle>Savings breakdown</CardTitle>
           <p className="mt-1 text-[14px] text-ink-muted">
-            Individual baseline quotes compared against pooled coalition cost in integer USDC.
+            What each buyer would pay alone against the pooled cost, after every fee
           </p>
         </div>
 

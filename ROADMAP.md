@@ -36,7 +36,7 @@ New to any of these terms? Read [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md) fir
 | # | Task | Owner | What it does / why it matters |
 |---|---|---|---|
 | B1 | ✅ Fill `.env` | **YOU** | Copy `.env.example` → `.env`. Put in your Hedera testnet **operator** account ID + ECDSA private key (portal.hedera.com, then the faucet for ≥ 400 HBAR). The operator is the "bank" that funds every other agent. **Only you touch keys.** |
-| B2 | ✅ `pnpm gate hedera` | CC | **Done:** topic `0.0.11737900`, agents `0.0.11737894`–`899`. Creates 6 agent accounts (3 buyers, supplier, underwriter, treasury), funds them and creates the HCS topic. Saves IDs to `.env` automatically. |
+| B2 | ✅ `pnpm gate hedera` | CC | **Done:** topic `0.0.11737968`, agents `0.0.11737962`–`967`. Creates 6 agent accounts (3 buyers, supplier, underwriter, treasury), funds them and creates the HCS topic. Saves IDs to `.env` automatically. |
 | B3 | ✅ Deploy escrow | CC | **Done:** `0xd5f6ec3beaefcd33e822c09717e760e916d18c1a`. `pnpm --filter @pact/contracts deploy:hedera` puts `PactEscrow` on Hedera testnet and saves its address. |
 | B4 | 🔒 Register ENS names | **YOU** (CC gives exact values) | On app.ens.domains (Sepolia): register a parent like `pactdemo.eth` (needs Sepolia ETH + testnet USDC under ENSv2). Create 6 subnames with text records `pact.role`, `pact.hedera`, `url`, `description`. **Required for the ENS prize**: names must really resolve, nothing hard-coded. |
 | B5 | ⬜ `pnpm gate ens` | CC | Checks every subname resolves with the right records. |

@@ -33,7 +33,7 @@ export function Nav() {
                   href={href}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "border-b-2 py-1 text-[14px] font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface",
+                    "inline-flex min-h-11 items-center border-b-2 text-[14px] font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface",
                     active
                       ? "border-ink text-ink"
                       : "border-transparent text-ink-muted hover:text-ink",
