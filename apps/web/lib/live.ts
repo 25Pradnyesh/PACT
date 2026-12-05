@@ -14,9 +14,10 @@ import {
   type SupplierQuote,
   type SwapQuote,
 } from "@pact/core";
-import type { HcsFeedEntry } from "../components/coalition/hcs-feed";
 import { formatHbar, formatUsdc } from "./format";
 import type { HcsEnvelope } from "./hcs";
+
+export type HcsFeedEntry = Pick<HcsEnvelope, "sequenceNumber" | "message">;
 
 /** Public account data per agent label ("buyer-a", "treasury", ...), from NEXT_PUBLIC_* env. */
 export type PublicAgents = Record<string, { id?: string; evm?: string }>;

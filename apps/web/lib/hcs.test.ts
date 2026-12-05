@@ -20,8 +20,8 @@ function base64(value: unknown): string {
   ).join(""));
 }
 
-function row(sequenceNumber: number, message = base64(body)) {
-  return { sequence_number: sequenceNumber, consensus_timestamp: consensusTimestamp, message };
+function row(sequenceNumber: number, message = base64(body), payer?: string) {
+  return { sequence_number: sequenceNumber, consensus_timestamp: consensusTimestamp, message, payer_account_id: payer };
 }
 
 function page(messages: ReturnType<typeof row>[], next: string | null = null): Response {
@@ -86,6 +86,16 @@ describe("fetchTopicMessages", () => {
     expect(messages).toHaveLength(990);
     expect(messages.at(-1)?.sequenceNumber).toBe(1000);
     expect(mockFetch).toHaveBeenCalledTimes(10);
+  });
+
+  it("drops messages not paid for by the trusted payer", async () => {
+    mockFetch.mockResolvedValueOnce(
+      page([row(5, undefined, "0.0.1"), row(6, undefined, "0.0.666"), row(7)]),
+    );
+
+    const messages = await fetchTopicMessages(topicId, { payer: "0.0.1" });
+
+    expect(messages.map((message) => message.sequenceNumber)).toEqual([5]);
   });
 
   it("reports HTTP errors", async () => {

@@ -7,7 +7,7 @@ import { resolve } from "node:path";
  * allow-list across: NEXT_PUBLIC_* values and the agents' public account IDs / EVM addresses.
  * Private keys never match the pattern, so they can never be inlined into the browser bundle.
  */
-const PUBLIC_KEY = /^(NEXT_PUBLIC_[A-Z0-9_]+|(BUYER_[ABC]|SUPPLIER|UNDERWRITER|TREASURY)_(ID|EVM))$/;
+const PUBLIC_KEY = /^(NEXT_PUBLIC_[A-Z0-9_]+|(BUYER_[ABC]|SUPPLIER|UNDERWRITER|TREASURY|HEDERA_OPERATOR)_(ID|EVM))$/;
 
 function rootPublicEnv(): Record<string, string> {
   const file = resolve(process.cwd(), "../../.env");

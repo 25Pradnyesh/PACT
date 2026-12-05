@@ -4,6 +4,8 @@ const mirrorBase = (
   process.env.NEXT_PUBLIC_HEDERA_MIRROR_URL || "https://testnet.mirrornode.hedera.com/api/v1"
 ).replace(/\/+$/, "");
 const hashscanBase = "https://hashscan.io/testnet";
+// The topic has no submit key, so anyone can post to it: only trust messages the operator paid for.
+const operatorId = process.env.NEXT_PUBLIC_HEDERA_OPERATOR_ID || undefined;
 const maxMessages = 1000;
 const maxPageSize = 100;
 const textDecoder = new TextDecoder("utf-8", { fatal: true });
@@ -19,6 +21,8 @@ interface FetchTopicOptions {
   /** Number of messages requested per Mirror Node page. */
   limit?: number;
   signal?: AbortSignal;
+  /** Keep only messages paid for by this account. Defaults to the operator; unset keeps all. */
+  payer?: string;
 }
 
 interface MirrorPage {
@@ -26,6 +30,7 @@ interface MirrorPage {
     sequence_number: number;
     consensus_timestamp: string;
     message: string;
+    payer_account_id?: string;
   }[];
   links: { next: string | null };
 }
@@ -55,6 +60,7 @@ async function readTopicMessages(topicId: string, opts: FetchTopicOptions) {
   let invalidCount = 0;
   let lastSequence = opts.afterSequence ?? 0;
   let url: URL | null = firstPage;
+  const payer = opts.payer ?? operatorId;
 
   while (url && messages.length + invalidCount < maxMessages) {
     const response = await fetch(url.href, { signal: opts.signal, cache: "no-store" });
@@ -67,7 +73,7 @@ async function readTopicMessages(topicId: string, opts: FetchTopicOptions) {
     for (const row of page.messages) {
       if (messages.length + invalidCount >= maxMessages) break;
       lastSequence = Math.max(lastSequence, row.sequence_number);
-      const message = decodeMessage(row.message);
+      const message = payer && row.payer_account_id !== payer ? null : decodeMessage(row.message);
       if (message) {
         messages.push({
           sequenceNumber: row.sequence_number,
