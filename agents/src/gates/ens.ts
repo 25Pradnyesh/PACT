@@ -4,7 +4,7 @@ import { normalize } from "viem/ens";
 import { sepolia } from "viem/chains";
 import { need, opt } from "../lib/env.js";
 
-const SUBNAMES = ["buyer-a", "buyer-b", "buyer-c", "supplier", "underwriter"] as const;
+const SUBNAMES = ["buyer-a", "buyer-b", "buyer-c", "supplier", "underwriter", "treasury"] as const;
 
 /** G3: parent + role subnames resolve on Sepolia with PACT text records. */
 export async function run(): Promise<void> {
