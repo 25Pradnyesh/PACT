@@ -1,5 +1,5 @@
-import { LiveCoalitionPage } from "@/components/live-pages";
+import { CoalitionView } from "@/components/pact/coalition-view";
 
 export default function CoalitionPage() {
-  return <LiveCoalitionPage />;
+  return <CoalitionView />;
 }

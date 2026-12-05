@@ -29,6 +29,12 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   env: rootPublicEnv(),
+  async redirects() {
+    return [
+      { source: "/treasury", destination: "/underwriting", permanent: false },
+      { source: "/evidence", destination: "/activity", permanent: false },
+    ];
+  },
   turbopack: {
     rules: {
       "*.css": {
