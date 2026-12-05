@@ -40,3 +40,4 @@ PACT-Design-Assets-HD/
 
 .vercel
 .env*
+!.env.example
