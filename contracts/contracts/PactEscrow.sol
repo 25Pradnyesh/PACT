@@ -43,6 +43,7 @@ contract PactEscrow is ReentrancyGuard {
         bool[3] confirmed;
         uint8 depositCount;
         uint8 receiptCount;
+        bool supplierPaid;
     }
 
     struct CreateParams {
@@ -68,8 +69,10 @@ contract PactEscrow is ReentrancyGuard {
     event DeliveryCommitted(bytes32 indexed id, bytes32 hash);
     event ReceiptConfirmed(bytes32 indexed id, address indexed buyer);
     event Settled(bytes32 indexed id, address indexed underwriter, uint256 payout);
+    event SupplierPaid(bytes32 indexed id, bytes32 paymentRef);
     event Breached(bytes32 indexed id, uint256 slashed);
     event Expired(bytes32 indexed id, uint256 refunded);
+    event ExecutionAborted(bytes32 indexed id, uint256 collateralReturned, uint256 feeRefunded);
 
     // ── errors ──────────────────────────────────────────────────────────
     error AlreadyExists();
@@ -164,9 +167,20 @@ contract PactEscrow is ReentrancyGuard {
         _send(c.treasury, amount);
     }
 
+    /// @notice Treasury attests it paid the supplier (off-chain HTS transfer; `paymentRef` = hash of the Hedera tx id).
+    ///         Only after this does the underwriter's guarantee of supplier delivery become slashable.
+    function confirmSupplierPaid(bytes32 id, bytes32 paymentRef) external {
+        Coalition storage c = _requireState(id, State.Executing);
+        if (msg.sender != c.treasury) revert NotAuthorized();
+        if (c.supplierPaid) revert AlreadyDone();
+        c.supplierPaid = true;
+        emit SupplierPaid(id, paymentRef);
+    }
+
     function commitDelivery(bytes32 id, bytes32 hash) external {
         Coalition storage c = _requireState(id, State.Executing);
         if (msg.sender != c.supplier) revert NotAuthorized();
+        if (!c.supplierPaid) revert WrongState(State.Executing, c.state);
         if (block.timestamp > c.deliveryDeadline) revert DeadlinePassed();
         if (hash == bytes32(0)) revert BadParams();
 
@@ -200,25 +214,30 @@ contract PactEscrow is ReentrancyGuard {
     function claimBreach(bytes32 id) external nonReentrant {
         Coalition storage c = _coalitions[id];
         if (c.state != State.Executing && c.state != State.Delivered) revert WrongState(State.Executing, c.state);
+        if (!c.supplierPaid) revert WrongState(State.Executing, c.state); // unpaid supplier ⇒ abortExecution, not breach
         if (block.timestamp <= c.deliveryDeadline) revert DeadlineNotPassed();
 
         uint256 pot = c.collateral + c.fee;
-        uint256 total = totalShares(id);
-        uint256[3] memory parts;
-        uint256 sum;
-        for (uint8 i = 0; i < N; i++) {
-            parts[i] = (pot * c.shares[i]) / total;
-            sum += parts[i];
-        }
-        // remainder to lowest index first — matches allocate() in packages/core
-        uint256 rem = pot - sum;
-        for (uint8 i = 0; rem > 0; i = (i + 1) % N) {
-            parts[i] += 1;
-            rem--;
-        }
-
+        uint256[3] memory parts = _proRata(id, pot);
         c.state = State.Breached;
         emit Breached(id, pot);
+        for (uint8 i = 0; i < N; i++) _send(c.buyers[i], parts[i]);
+    }
+
+    /// @notice Treasury took the funds but never confirmed paying the supplier by the delivery deadline.
+    ///         The underwriter did not insure the treasury, so its collateral is returned; the unearned
+    ///         fee goes back to buyers pro rata. (Treasury returns pooled HBAR off-chain — see agents/scenario.ts.)
+    function abortExecution(bytes32 id) external nonReentrant {
+        Coalition storage c = _requireState(id, State.Executing);
+        if (c.supplierPaid) revert AlreadyDone();
+        if (block.timestamp <= c.deliveryDeadline) revert DeadlineNotPassed();
+
+        uint256 collateral = c.collateral;
+        uint256 fee = c.fee;
+        uint256[3] memory parts = _proRata(id, fee);
+        c.state = State.Expired;
+        emit ExecutionAborted(id, collateral, fee);
+        _send(c.underwriter, collateral);
         for (uint8 i = 0; i < N; i++) _send(c.buyers[i], parts[i]);
     }
 
@@ -247,6 +266,22 @@ contract PactEscrow is ReentrancyGuard {
     function _buyerIndex(Coalition storage c, address who) internal view returns (uint8) {
         for (uint8 i = 0; i < N; i++) if (c.buyers[i] == who) return i;
         revert NotAuthorized();
+    }
+
+    /// @dev Pro rata by shares; remainder to lowest index first — matches allocate() in packages/core.
+    function _proRata(bytes32 id, uint256 pot) internal view returns (uint256[3] memory parts) {
+        Coalition storage c = _coalitions[id];
+        uint256 total = totalShares(id);
+        uint256 sum;
+        for (uint8 i = 0; i < N; i++) {
+            parts[i] = (pot * c.shares[i]) / total;
+            sum += parts[i];
+        }
+        uint256 rem = pot - sum;
+        for (uint8 i = 0; rem > 0; i = (i + 1) % N) {
+            parts[i] += 1;
+            rem--;
+        }
     }
 
     function _maybeReady(bytes32 id, Coalition storage c) internal {

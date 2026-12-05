@@ -191,6 +191,31 @@ export const escrowAbi = [
       {
         "indexed": false,
         "internalType": "uint256",
+        "name": "collateralReturned",
+        "type": "uint256"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint256",
+        "name": "feeRefunded",
+        "type": "uint256"
+      }
+    ],
+    "name": "ExecutionAborted",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "bytes32",
+        "name": "id",
+        "type": "bytes32"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint256",
         "name": "refunded",
         "type": "uint256"
       }
@@ -265,6 +290,25 @@ export const escrowAbi = [
         "type": "bytes32"
       },
       {
+        "indexed": false,
+        "internalType": "bytes32",
+        "name": "paymentRef",
+        "type": "bytes32"
+      }
+    ],
+    "name": "SupplierPaid",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "bytes32",
+        "name": "id",
+        "type": "bytes32"
+      },
+      {
         "indexed": true,
         "internalType": "address",
         "name": "underwriter",
@@ -285,6 +329,19 @@ export const escrowAbi = [
     ],
     "name": "Underwritten",
     "type": "event"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes32",
+        "name": "id",
+        "type": "bytes32"
+      }
+    ],
+    "name": "abortExecution",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
   },
   {
     "inputs": [
@@ -331,6 +388,24 @@ export const escrowAbi = [
       }
     ],
     "name": "confirmReceipt",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes32",
+        "name": "id",
+        "type": "bytes32"
+      },
+      {
+        "internalType": "bytes32",
+        "name": "paymentRef",
+        "type": "bytes32"
+      }
+    ],
+    "name": "confirmSupplierPaid",
     "outputs": [],
     "stateMutability": "nonpayable",
     "type": "function"
@@ -540,6 +615,11 @@ export const escrowAbi = [
             "internalType": "uint8",
             "name": "receiptCount",
             "type": "uint8"
+          },
+          {
+            "internalType": "bool",
+            "name": "supplierPaid",
+            "type": "bool"
           }
         ],
         "internalType": "struct PactEscrow.Coalition",

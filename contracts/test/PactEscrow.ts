@@ -13,6 +13,7 @@ const COLLATERAL = 25_000n;
 const FEE = 500n;
 const MAX_FEE = 1_000n;
 const HASH = keccak256(toHex("market-data-artifact-v1"));
+const PAY_REF = keccak256(toHex("0.0.1234@1765000000.000000001"));
 
 async function setup() {
   const escrow = await viem.deployContract("PactEscrow");
@@ -156,6 +157,24 @@ describe("PactEscrow", () => {
       ]);
       assert.equal(await state(x), State.Executing);
 
+      // supplier can't commit before treasury confirms payment
+      await viem.assertions.revertWithCustomError(
+        x.escrow.write.commitDelivery([x.id, HASH], { account: x.supplier.account }),
+        x.escrow,
+        "WrongState",
+      );
+      await viem.assertions.revertWithCustomError(
+        x.escrow.write.confirmSupplierPaid([x.id, PAY_REF], { account: x.stranger.account }),
+        x.escrow,
+        "NotAuthorized",
+      );
+      await x.escrow.write.confirmSupplierPaid([x.id, PAY_REF], { account: x.treasury.account });
+      await viem.assertions.revertWithCustomError(
+        x.escrow.write.confirmSupplierPaid([x.id, PAY_REF], { account: x.treasury.account }),
+        x.escrow,
+        "AlreadyDone",
+      );
+
       await viem.assertions.revertWithCustomError(
         x.escrow.write.commitDelivery([x.id, HASH], { account: x.stranger.account }),
         x.escrow,
@@ -189,6 +208,7 @@ describe("PactEscrow", () => {
       const x = await setup();
       await fundAll(x);
       await x.escrow.write.execute([x.id], { account: x.treasury.account });
+      await x.escrow.write.confirmSupplierPaid([x.id, PAY_REF], { account: x.treasury.account });
 
       await viem.assertions.revertWithCustomError(x.escrow.write.claimBreach([x.id]), x.escrow, "DeadlineNotPassed");
       await networkHelpers.time.increaseTo(x.params.deliveryDeadline + 1n);
@@ -213,6 +233,7 @@ describe("PactEscrow", () => {
       const x = await setup();
       await fundAll(x);
       await x.escrow.write.execute([x.id], { account: x.treasury.account });
+      await x.escrow.write.confirmSupplierPaid([x.id, PAY_REF], { account: x.treasury.account });
       await x.escrow.write.commitDelivery([x.id, HASH], { account: x.supplier.account });
       await x.escrow.write.confirmReceipt([x.id, HASH], { account: x.buyers[0]!.account });
       await networkHelpers.time.increaseTo(x.params.deliveryDeadline + 1n);
@@ -223,6 +244,37 @@ describe("PactEscrow", () => {
       );
       await x.escrow.write.claimBreach([x.id]);
       assert.equal(await state(x), State.Breached);
+    });
+  });
+
+  describe("abort flow (treasury never pays supplier)", () => {
+    it("no breach possible; after deadline collateral → underwriter, fee → buyers pro rata", async () => {
+      const x = await setup();
+      await fundAll(x);
+      await x.escrow.write.execute([x.id], { account: x.treasury.account });
+      await viem.assertions.revertWithCustomError(x.escrow.write.abortExecution([x.id]), x.escrow, "DeadlineNotPassed");
+      await networkHelpers.time.increaseTo(x.params.deliveryDeadline + 1n);
+      await viem.assertions.revertWithCustomError(x.escrow.write.claimBreach([x.id]), x.escrow, "WrongState");
+
+      const parts = SHARES.map((s) => (FEE * s) / 30_001n);
+      let rem = FEE - parts.reduce((a, b) => a + b, 0n);
+      for (let i = 0; rem > 0n; i = (i + 1) % 3, rem--) parts[i]! += 1n;
+      await viem.assertions.balancesHaveChanged(x.escrow.write.abortExecution([x.id], { account: x.stranger.account }), [
+        { address: x.uw.account.address, amount: COLLATERAL },
+        { address: x.buyers[0]!.account.address, amount: parts[0]! },
+        { address: x.buyers[1]!.account.address, amount: parts[1]! },
+        { address: x.buyers[2]!.account.address, amount: parts[2]! },
+      ]);
+      assert.equal(await state(x), State.Expired);
+    });
+
+    it("cannot abort once the supplier was paid", async () => {
+      const x = await setup();
+      await fundAll(x);
+      await x.escrow.write.execute([x.id], { account: x.treasury.account });
+      await x.escrow.write.confirmSupplierPaid([x.id, PAY_REF], { account: x.treasury.account });
+      await networkHelpers.time.increaseTo(x.params.deliveryDeadline + 1n);
+      await viem.assertions.revertWithCustomError(x.escrow.write.abortExecution([x.id]), x.escrow, "AlreadyDone");
     });
   });
 

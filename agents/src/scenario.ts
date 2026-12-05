@@ -167,39 +167,82 @@ async function main() {
       return;
     }
 
-    // 7 ── treasury: fresh quote + guardrails, then execute + real swap
+    // 7 ── treasury: fresh quote + guardrails BEFORE taking the money
     console.log("7. Treasury decides (fresh quote + 5 guardrails)");
-    const plan = await planSwap(cq.priceUsdc);
-    const fresh = planCoalition({ baselines, coalition: cq, underwriterFeeUsdc: uwFeeUsdc, swapCostUsdc: plan.swapCostUsdc, chainFeesUsdc: CHAIN_FEES_USDC, minSavingsUsdc: TREASURY_POLICY.minSavingsUsdc });
-    const pooled = totalTinybar - offer.feeTinybar;
-    const g = checkGuardrails(plan, fresh.economics.netSavingsUsdc, (await treasuryBalanceTinybar()) + pooled);
-    for (const c of g.checks) console.log(`  ${c.ok ? "✓" : "✗"} ${c.name}: ${c.detail}`);
-    await log.publish({
-      ...base(TREASURY_ENS),
-      type: "SWAP_DECISION",
-      data: {
-        approved: g.ok,
-        amountInTinybar: plan.quote.amountInTinybar.toString(),
-        expectedOutUsdc: plan.quote.amountOutUsdc.toString(),
-        slippageBps: plan.quote.expectedSlippageBps,
-        quoteAgeMs: Date.now() - plan.quote.fetchedAt,
-        failures: g.failures,
-      },
-    });
-    if (!g.ok) throw new Error(`treasury rejected swap: ${g.failures.join(", ")} — coalition will expire and refund`);
-    if (plan.quote.amountInTinybar > pooled) throw new Error("fresh quote needs more HBAR than pooled — abort");
+    const pooled = totalTinybar - offer.feeTinybar; // what execute() will release to the treasury
+    const buyerIds = BUYER_ENVS.map((e) => need(`${e}_ID`));
+
+    /** Evaluate a quote against guardrails + the funded cap; publish the decision. */
+    const decide = async (stage: string) => {
+      const p = await planSwap(cq.priceUsdc);
+      const econ = planCoalition({ baselines, coalition: cq, underwriterFeeUsdc: uwFeeUsdc, swapCostUsdc: p.swapCostUsdc, chainFeesUsdc: CHAIN_FEES_USDC, minSavingsUsdc: TREASURY_POLICY.minSavingsUsdc }).economics;
+      const balance = (await treasuryBalanceTinybar()) + (stage === "pre-execute" ? pooled : 0n);
+      const g = checkGuardrails(p, econ.netSavingsUsdc, balance);
+      const fitsCap = p.needTinybar <= pooled; // raw need vs funded cap (headroom is capped below)
+      const failures = fitsCap ? g.failures : [...g.failures, "amountLimit" as const];
+      console.log(`  [${stage}]`);
+      for (const c of g.checks) console.log(`   ${c.ok ? "✓" : "✗"} ${c.name}: ${c.detail}`);
+      if (!fitsCap) console.log(`   ✗ funded cap: need ${hbar(p.needTinybar)} > pooled ${hbar(pooled)}`);
+      await log.publish({
+        ...base(TREASURY_ENS),
+        type: "SWAP_DECISION",
+        data: {
+          approved: failures.length === 0,
+          amountInTinybar: p.needTinybar.toString(),
+          expectedOutUsdc: p.quote.amountOutUsdc.toString(),
+          slippageBps: p.quote.expectedSlippageBps,
+          quoteAgeMs: Date.now() - p.quote.fetchedAt,
+          failures: [...new Set(failures)],
+        },
+      });
+      return { plan: p, econ, ok: failures.length === 0 };
+    };
+
+    const pre = await decide("pre-execute");
+    if (!pre.ok) {
+      // Guardrails said no: never touch the money. Coalition expires and everyone is refunded on-chain.
+      console.log("  ✋ treasury declines — waiting for funding deadline, then expire (refunds)");
+      await waitUntilChainTime(fundingDeadline, "funding deadline");
+      const h = await confirm(await escrowAs("HEDERA_OPERATOR").write.expire([coalitionId]));
+      await log.publish({ ...base("orchestrator.pactdemo.eth"), type: "EXPIRED", data: { refundedTinybar: (totalTinybar + offer.collateralTinybar).toString(), txId: h } });
+      await log.publish({ ...base("orchestrator.pactdemo.eth"), type: "DISSOLVED", data: {} });
+      console.log("\n✅ guardrails rejected the trade — no execution, full refunds");
+      return;
+    }
+
+    /** Treasury took the money but couldn't buy: return all of it, then release collateral on-chain. */
+    const abortAfterExecute = async (why: string) => {
+      console.log(`  ⚠ ${why} — returning pooled HBAR to buyers, then abortExecution after deadline`);
+      const refundTx = await refundLeftover(pooled, buyerIds, weights);
+      await waitUntilChainTime(deliveryDeadline, "delivery deadline");
+      const h = await confirm(await escrowAs("HEDERA_OPERATOR").write.abortExecution([coalitionId]));
+      await log.publish({ ...base(TREASURY_ENS), type: "EXPIRED", data: { refundedTinybar: pooled.toString(), txId: refundTx ?? h } });
+      await log.publish({ ...base("orchestrator.pactdemo.eth"), type: "DISSOLVED", data: {} });
+      throw new Error(`execution aborted: ${why} (buyers refunded, collateral returned)`);
+    };
 
     await confirm(await escrowAs("TREASURY").write.execute([coalitionId]));
-    const before = await treasuryBalanceTinybar();
-    const swapHash = await executeSwap(plan);
-    const spent = before - (await treasuryBalanceTinybar());
-    await log.publish({ ...base(TREASURY_ENS), type: "SWAP_RESULT", data: { amountInTinybar: spent.toString(), amountOutUsdc: plan.quote.amountOutUsdc.toString(), txId: swapHash } });
-    console.log(`  🔁 swapped ${hbar(spent)} → ${usdc(plan.quote.amountOutUsdc)}  ${swapHash}`);
+
+    // Final re-quote right before submitting, so the 30 s quote-age rule holds at execution time.
+    const last = await decide("pre-swap");
+    if (!last.ok) await abortAfterExecute("price moved past guardrails after execute");
+
+    let swap: Awaited<ReturnType<typeof executeSwap>>;
+    try {
+      const routerDeadline = BigInt(Math.min(Math.floor(Date.now() / 1000) + 60, Number(deliveryDeadline)));
+      swap = await executeSwap(last.plan, pooled, routerDeadline);
+    } catch (e) {
+      return abortAfterExecute(`swap failed: ${(e as Error).message.slice(0, 120)}`);
+    }
+    await log.publish({ ...base(TREASURY_ENS), type: "SWAP_RESULT", data: { amountInTinybar: swap.amountInTinybar.toString(), amountOutUsdc: swap.amountOutUsdc.toString(), txId: swap.hash } });
+    console.log(`  🔁 swapped ${hbar(swap.amountInTinybar)} → ${usdc(swap.amountOutUsdc)}  ${swap.hash}`);
+    const fresh = { economics: last.econ };
 
     const payTx = await paySupplierUsdc(cq.priceUsdc);
+    await confirm(await escrowAs("TREASURY").write.confirmSupplierPaid([coalitionId, keccak256(toHex(payTx))]));
     await log.publish({ ...base(TREASURY_ENS), type: "SUPPLIER_PAID", data: { amountUsdc: cq.priceUsdc.toString(), txId: payTx } });
-    const leftover = pooled - spent;
-    const refundTx = await refundLeftover(leftover, BUYER_ENVS.map((e) => need(`${e}_ID`)), weights);
+    const leftover = pooled - swap.amountInTinybar;
+    const refundTx = await refundLeftover(leftover, buyerIds, weights);
     if (refundTx) console.log(`  ↩ refunded unused ${hbar(leftover)} to buyers (${refundTx})`);
 
     // 8 ── delivery (or breach)
