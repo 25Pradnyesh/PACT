@@ -1,0 +1,137 @@
+"use client";
+
+import type { AgentIdentity, Role } from "@pact/core";
+import { useSearchParams } from "next/navigation";
+import { Suspense } from "react";
+import { DataSourceBanner } from "@/components/data-source-banner";
+import { PageHeader } from "@/components/pact/page-header";
+import { AgentAvatar, Panel, Pill, Row, Tabs, TextLink, type PillTone } from "@/components/pact/ui";
+import { formatHbar, formatUsdc, truncateHex } from "@/lib/format";
+import { usePactData, type PactData } from "@/lib/use-pact-data";
+
+const ROLE_TABS = [
+  { key: "buyer", label: "Buyers" },
+  { key: "underwriter", label: "Underwriters" },
+  { key: "supplier", label: "Suppliers" },
+  { key: "treasury", label: "Treasury" },
+] as const;
+
+const ROLE_PILLS: Record<Role, { label: string; tone: PillTone }> = {
+  buyer: { label: "Buyer", tone: "green" },
+  underwriter: { label: "Underwriter", tone: "orange" },
+  supplier: { label: "Supplier", tone: "grey" },
+  treasury: { label: "Treasury", tone: "amber" },
+  orchestrator: { label: "Orchestrator", tone: "grey" },
+};
+
+function AgentCard({ agent, data }: { agent: AgentIdentity; data: PactData }) {
+  const { ensName, role, hederaAccountId, evmAddress, endpoint, resolvedFromEns } = agent;
+  const { coalition, quotes, live } = data;
+  const rolePill = ROLE_PILLS[role];
+  const baselines = role === "buyer" ? quotes.filter((q) => q.kind === "baseline" && q.forBuyer === ensName) : [];
+  const budget = baselines.reduce((sum, quote) => sum + quote.priceUsdc, 0n);
+  const budgetSimulated = baselines.some((quote) => quote.origin === "simulated");
+  const joined = role === "buyer" && coalition.members.some((member) => member.ensName === ensName);
+
+  return (
+    <Panel className="flex flex-col" data-origin={resolvedFromEns ? "real" : "simulated"}>
+      <div className="flex items-start justify-between gap-3">
+        <AgentAvatar role={role} />
+        <Pill tone={rolePill.tone}>{rolePill.label}</Pill>
+      </div>
+      <h2 className="mt-3 font-heading text-[17px] wrap-anywhere text-ink">{ensName}</h2>
+      <dl className="mt-2 [&>div]:gap-2 [&>div]:text-xs [&_dd]:min-w-0 [&_dd]:wrap-anywhere">
+        <Row label="Hedera account" value={hederaAccountId} />
+        <Row label="EVM" value={evmAddress ? <span title={evmAddress}>{truncateHex(evmAddress)}</span> : "Not set"} />
+        <Row label="Endpoint" value={endpoint ?? "Not set"} />
+        <Row
+          label="Resolution"
+          value={<Pill tone={resolvedFromEns ? "green" : "amber"}>{resolvedFromEns ? "Resolved via ENS" : "From local config"}</Pill>}
+        />
+        {role === "buyer" && (
+          <>
+            <Row
+              label="Budget"
+              value={
+                <span data-origin={live && !budgetSimulated ? "real" : "simulated"}>
+                  {formatUsdc(budget)}
+                  {budgetSimulated && <span className="block text-ink-muted">Simulated</span>}
+                </span>
+              }
+            />
+            <Row
+              label="Coalition"
+              value={
+                <span data-origin={live ? "real" : "simulated"}>
+                  {joined ? <Pill tone="green">Joined coalition</Pill> : "—"}
+                </span>
+              }
+            />
+          </>
+        )}
+        {role === "underwriter" && (
+          <>
+            <Row
+              label="Collateral"
+              value={<span data-origin={live ? "real" : "simulated"}>{formatHbar(coalition.collateralTinybar)}</span>}
+            />
+            <Row
+              label="Fee"
+              value={<span data-origin={live ? "real" : "simulated"}>{formatHbar(coalition.underwriterFeeTinybar)}</span>}
+            />
+          </>
+        )}
+      </dl>
+      <footer className="mt-auto pt-3">
+        <TextLink href={`https://sepolia.app.ens.domains/${encodeURIComponent(ensName)}`}>View on ENS</TextLink>
+      </footer>
+    </Panel>
+  );
+}
+
+function AgentDirectory({ data }: { data: PactData }) {
+  const role = useSearchParams().get("role");
+  const current = ROLE_TABS.find((tab) => tab.key === role)?.key ?? "all";
+  const { agents } = data;
+  const visibleAgents = current === "all" ? agents : agents.filter((agent) => agent.role === current);
+  const tabs = [
+    { key: "all", label: `All agents (${agents.length})`, href: "/agents" },
+    ...ROLE_TABS.map(({ key, label }) => ({
+      key,
+      label: `${label} (${agents.filter((agent) => agent.role === key).length})`,
+      href: `/agents?role=${key}`,
+    })),
+  ];
+
+  return (
+    <div className="tabular-nums">
+      <Tabs items={tabs} current={current} />
+      {visibleAgents.length > 0 ? (
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {visibleAgents.map((agent) => <AgentCard key={agent.ensName} agent={agent} data={data} />)}
+        </div>
+      ) : (
+        <Panel className="text-sm text-ink-muted">No agents with this role in the current run.</Panel>
+      )}
+    </div>
+  );
+}
+
+export function AgentsView() {
+  const data = usePactData();
+  return (
+    <>
+      <PageHeader
+        title="Agents"
+        description="Discover buyers, suppliers, underwriters and the treasury, identified by ENS, with their budgets and resolution status."
+        flowers
+      />
+      <div className="mb-5">
+        <DataSourceBanner status={data.status} />
+      </div>
+      <Suspense fallback={null}>
+        <AgentDirectory data={data} />
+      </Suspense>
+    </>
+  );
+}

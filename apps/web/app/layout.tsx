@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Geist_Mono, Public_Sans } from "next/font/google";
+import { Fraunces, Geist_Mono, Instrument_Serif, Public_Sans } from "next/font/google";
 import "./globals.css";
 
 const publicSans = Public_Sans({
@@ -12,6 +12,19 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const display = Fraunces({
+  variable: "--font-display",
+  subsets: ["latin"],
+  weight: ["600"],
+});
+
+const wordmark = Instrument_Serif({
+  variable: "--font-wordmark-face",
+  subsets: ["latin"],
+  weight: "400",
+  style: "italic",
+});
+
 export const metadata: Metadata = {
   title: "PACT — Buy together, spend less, guarantee execution",
   description:
@@ -22,7 +35,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${publicSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${publicSans.variable} ${geistMono.variable} ${display.variable} ${wordmark.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-paper text-ink">
         {children}

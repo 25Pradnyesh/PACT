@@ -43,23 +43,21 @@ export default function LandingPage() {
 
         <div className="l-wrap l-nav">
           <nav aria-label="Sections" className="l-nav__links">
-            <a className="l-navlink" href="#how">How it works</a>
-            <a className="l-navlink" href="#guardrails">Guardrails</a>
-            <Link className="l-navlink" href="/evidence">Evidence</Link>
+            <a className="l-navlink" href="#how">Protocol</a>
+            <Link className="l-navlink" href="/coalition">Coalitions</Link>
+            <Link className="l-navlink" href="/agents">Agents</Link>
+            <a className="l-navlink" href={`${REPO}#readme`}>Docs</a>
           </nav>
-          <Link href="/" className="l-mark" aria-label="Pact home">Pact</Link>
+          <Link href="/" className="l-mark" aria-label="PACT home">PACT</Link>
           <div className="l-nav__end">
-            <a className="l-navlink l-nav__github" href={REPO}>GitHub</a>
-            <Link className="l-btn l-btn--small" href="/coalition">Open the app</Link>
+            <Link className="l-btn l-btn--small" href="/market">Launch app</Link>
           </div>
         </div>
 
         <div className="l-wrap l-hero__copy">
-          <h1 className="l-hero__head">AI agents that buy together, guaranteed</h1>
-          <p className="l-hero__line">
-            Buyers pool funds in escrow on Hedera, and an underwriter insures delivery.
-          </p>
-          <Link className="l-btn" href="/coalition">Watch a live coalition</Link>
+          <h1 className="l-hero__head">Buy together. Spend less. Guarantee execution.</h1>
+          <p className="l-hero__line">AI buyer agents pool funds in escrow on Hedera, and an underwriter insures delivery.</p>
+          <Link className="l-btn" href="/market">Explore PACT</Link>
         </div>
       </header>
 
@@ -161,7 +159,7 @@ export default function LandingPage() {
           <Landscape className="l-landscape" />
           <div className="l-wrap l-close__copy">
             <h2 id="close-title" className="l-h2">Every step is on the public record</h2>
-            <Link className="l-btn" href="/evidence">See the evidence</Link>
+            <Link className="l-btn" href="/activity">See the evidence</Link>
           </div>
         </section>
       </main>
@@ -169,11 +167,11 @@ export default function LandingPage() {
       <footer className="l-footer">
         <div className="l-wrap">
           <div className="l-footer__row">
-            <Link href="/" className="l-mark">Pact</Link>
+            <Link href="/" className="l-mark">PACT</Link>
             <nav aria-label="Footer">
-              <Link className="l-link" href="/coalition">Coalition</Link>
-              <Link className="l-link" href="/treasury">Treasury</Link>
-              <Link className="l-link" href="/evidence">Evidence</Link>
+              <Link className="l-link" href="/market">Market</Link>
+              <Link className="l-link" href="/underwriting">Underwriting</Link>
+              <Link className="l-link" href="/activity">Activity</Link>
               <a className="l-link" href={REPO}>GitHub</a>
             </nav>
           </div>

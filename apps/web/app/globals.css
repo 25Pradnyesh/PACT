@@ -16,6 +16,12 @@
   --color-brand-ink: var(--brand-ink);
   --color-surface: var(--surface);
   --color-ink-muted: var(--ink-muted);
+  --color-note-soft: var(--note-soft);
+  --color-cobalt: var(--cobalt);
+  --color-cobalt-deep: var(--cobalt-deep);
+  --color-forest: var(--forest);
+  --color-amber-soft: var(--amber-soft);
+  --color-amber-ink: var(--amber-ink);
 
   /* Semantic tokens mapped to security-print palette */
   --color-background: var(--background);
@@ -40,7 +46,8 @@
   /* Typography */
   --font-sans: var(--font-public-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
-  --font-heading: var(--font-public-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-display), ui-serif, Georgia, serif;
+  --font-wordmark: var(--font-wordmark-face), ui-serif, Georgia, serif;
 
   /* Consistent 6px panel radius */
   --radius-sm: 6px;
@@ -50,51 +57,23 @@
 }
 
 :root {
-  /* Clean neutral tokens: paper=page, surface=card, ink=text, engrave=hairline, note=positive, seal=negative, brand=accent */
-  --paper: #F5F7FA;
-  --ink: #101828;
-  --ink-deep: #0C1118;
-  --engrave: #C9D1DC;
-  --note: #067647;
+  /* Cream + cobalt: paper=page, surface=card, ink=text, engrave=hairline, note=savings, seal=negative, brand=orange action, cobalt=sidebar */
+  --paper: #F4EEE1;
+  --ink: #1B1B18;
+  --ink-deep: #11110F;
+  --engrave: #DCD3BF;
+  --note: #2E7D32;
+  --note-soft: #E4EFD5;
   --seal: #B42318;
-  --brand: #2F5BEA;
-  --brand-ink: #2549C7; /* brand as text on white */
-  --surface: #FFFFFF;
-  --ink-muted: #475467;
-
-  /* Semantic mappings */
-  --background: var(--paper);
-  --foreground: var(--ink);
-  --card: var(--surface);
-  --card-foreground: var(--ink);
-  --popover: var(--surface);
-  --popover-foreground: var(--ink);
-  --primary: var(--ink);
-  --primary-foreground: var(--surface);
-  --secondary: #EEF1F5;
-  --secondary-foreground: var(--ink);
-  --muted: #EEF1F5;
-  --muted-foreground: var(--ink-muted);
-  --accent: #EEF1F5;
-  --accent-foreground: var(--ink);
-  --destructive: var(--seal);
-  --border: var(--engrave);
-  --input: var(--engrave);
-  --ring: var(--ink);
-  --radius: 6px;
-}
-
-.dark {
-  --paper: #0C1118;
-  --ink: #E6EBF2;
-  --ink-deep: #0C1118;
-  --engrave: #344054;
-  --note: #47CD89;
-  --seal: #F97066;
-  --brand: #7EA2FF;
-  --brand-ink: #7EA2FF;
-  --surface: #141B27;
-  --ink-muted: #98A2B3;
+  --brand: #D13F22;
+  --brand-ink: #B8361C;
+  --surface: #FBF7EE;
+  --ink-muted: #5F5B50;
+  --cobalt: #1E3FD9;
+  --cobalt-deep: #1A35B8;
+  --forest: #1F5C3A;
+  --amber-soft: #F6E7BE;
+  --amber-ink: #7A4E00;
 
   --background: var(--paper);
   --foreground: var(--ink);
@@ -102,52 +81,19 @@
   --card-foreground: var(--ink);
   --popover: var(--surface);
   --popover-foreground: var(--ink);
-  --primary: var(--ink);
-  --primary-foreground: var(--ink-deep);
-  --secondary: #1C2533;
+  --primary: var(--brand);
+  --primary-foreground: #FFFFFF;
+  --secondary: #EFE7D6;
   --secondary-foreground: var(--ink);
-  --muted: #1C2533;
+  --muted: #EFE7D6;
   --muted-foreground: var(--ink-muted);
-  --accent: #1C2533;
+  --accent: #EFE7D6;
   --accent-foreground: var(--ink);
   --destructive: var(--seal);
   --border: var(--engrave);
   --input: var(--engrave);
   --ring: var(--ink);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not(.light) {
-    --paper: #0C1118;
-    --ink: #E6EBF2;
-    --ink-deep: #0C1118;
-    --engrave: #344054;
-    --note: #47CD89;
-    --seal: #F97066;
-    --brand: #7EA2FF;
-    --brand-ink: #7EA2FF;
-    --surface: #141B27;
-    --ink-muted: #98A2B3;
-
-    --background: var(--paper);
-    --foreground: var(--ink);
-    --card: var(--surface);
-    --card-foreground: var(--ink);
-    --popover: var(--surface);
-    --popover-foreground: var(--ink);
-    --primary: var(--ink);
-    --primary-foreground: var(--ink-deep);
-    --secondary: #1C2533;
-    --secondary-foreground: var(--ink);
-    --muted: #1C2533;
-    --muted-foreground: var(--ink-muted);
-    --accent: #1C2533;
-    --accent-foreground: var(--ink);
-    --destructive: var(--seal);
-    --border: var(--engrave);
-    --input: var(--engrave);
-    --ring: var(--ink);
-  }
+  --radius: 8px;
 }
 
 @keyframes seal-stamp {
