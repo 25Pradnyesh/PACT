@@ -27,6 +27,7 @@ export const HCS_MESSAGE_TYPES = [
   "COALITION_CREATED",
   "DEPOSIT",
   "UNDERWRITE",
+  "AI_PROPOSAL",
   "SWAP_DECISION",
   "SWAP_RESULT",
   "SUPPLIER_PAID",
@@ -70,6 +71,17 @@ export const hcsMessageSchema = z.discriminatedUnion("type", [
   msg("COALITION_CREATED", z.object({ escrow: zAddr, txId: zTx, fundingDeadline: z.number(), deliveryDeadline: z.number() })),
   msg("DEPOSIT", z.object({ amountTinybar: zBigint, txId: zTx })),
   msg("UNDERWRITE", z.object({ collateralTinybar: zBigint, feeTinybar: zBigint, txId: zTx })),
+  msg(
+    "AI_PROPOSAL",
+    z.object({
+      decision: z.enum(["buyer_join", "treasury_swap"]),
+      proposal: z.enum(["join", "decline", "swap", "wait"]),
+      rationale: z.string().max(280),
+      model: z.string(),
+      rulesPass: z.boolean(), // deterministic guardrails, which keep a hard veto
+      executed: z.boolean(), // true only when the AI proposed acting AND the rules passed
+    }),
+  ),
   msg(
     "SWAP_DECISION",
     z.object({
