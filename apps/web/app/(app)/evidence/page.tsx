@@ -1,6 +1,5 @@
-import { EvidenceView } from "@/components/evidence/evidence-view";
-import { MOCK_EVIDENCE, MOCK_READY_STATE } from "@/mock";
+import { LiveEvidencePage } from "@/components/live-pages";
 
 export default function EvidencePage() {
-  return <EvidenceView items={MOCK_EVIDENCE} loadState={MOCK_READY_STATE} />;
+  return <LiveEvidencePage />;
 }

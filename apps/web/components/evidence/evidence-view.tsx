@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { EvidenceItem, LoadState } from "@pact/core";
 import { EvidenceList } from "@/components/evidence/evidence-list";
 import { StateGate } from "@/components/state-gate";
@@ -12,6 +12,10 @@ export interface EvidenceViewProps {
   items: EvidenceItem[];
   state?: EvidenceDemoMode;
   loadState?: LoadState;
+  /** false on live data: the demo-state buttons only switch between mock fixtures */
+  showDemoControls?: boolean;
+  /** shown under the page header, e.g. the live / demo data banner */
+  banner?: ReactNode;
 }
 
 const MODE_LABELS: { mode: EvidenceDemoMode; label: string }[] = [
@@ -25,6 +29,8 @@ export function EvidenceView({
   items,
   state = "ready",
   loadState,
+  showDemoControls = true,
+  banner,
 }: EvidenceViewProps) {
   const [mode, setMode] = useState<EvidenceDemoMode>(state);
 
@@ -57,6 +63,7 @@ export function EvidenceView({
           </p>
         </div>
 
+        {showDemoControls && (
         <div
           role="group"
           aria-label="Preview evidence state"
@@ -82,7 +89,10 @@ export function EvidenceView({
             );
           })}
         </div>
+        )}
       </div>
+
+      {banner}
 
       <StateGate loadState={activeLoadState}>
         <EvidenceList items={items} />

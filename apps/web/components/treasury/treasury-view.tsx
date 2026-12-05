@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { GuardrailResult, LedgerEntry, LoadState, SwapQuote } from "@pact/core";
 import { GuardrailRejectedBanner, StateGate } from "@/components/state-gate";
 import { LedgerTable } from "@/components/treasury/ledger-table";
@@ -25,6 +25,10 @@ export interface TreasuryViewProps {
   ledger: LedgerEntry[];
   state?: TreasuryDemoMode;
   loadState?: LoadState;
+  /** false on live data: the demo-state buttons only switch between mock fixtures */
+  showDemoControls?: boolean;
+  /** shown under the page header, e.g. the live / demo data banner */
+  banner?: ReactNode;
 }
 
 const MODE_LABELS: { mode: TreasuryDemoMode; label: string }[] = [
@@ -45,6 +49,8 @@ export function TreasuryView({
   ledger,
   state = "pass",
   loadState,
+  showDemoControls = true,
+  banner,
 }: TreasuryViewProps) {
   const [mode, setMode] = useState<TreasuryDemoMode>(state);
 
@@ -80,6 +86,7 @@ export function TreasuryView({
           </p>
         </div>
 
+        {showDemoControls && (
         <div
           role="group"
           aria-label="Preview treasury state"
@@ -105,7 +112,10 @@ export function TreasuryView({
             );
           })}
         </div>
+        )}
       </div>
+
+      {banner}
 
       <StateGate loadState={activeLoadState}>
         {!activeGuardrails.ok && (

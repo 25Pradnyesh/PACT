@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type {
   AgentIdentity,
   Coalition,
@@ -33,6 +33,10 @@ export interface CoalitionLiveViewProps {
   feed: HcsFeedEntry[];
   state?: DemoViewMode;
   loadState?: LoadState;
+  /** false on live data: the demo-state buttons only switch between mock fixtures */
+  showDemoControls?: boolean;
+  /** shown under the page header, e.g. the live / demo data banner */
+  banner?: ReactNode;
 }
 
 const MODE_LABELS: { mode: DemoViewMode; label: string }[] = [
@@ -54,6 +58,8 @@ export function CoalitionLiveView({
   feed,
   state = "settled",
   loadState,
+  showDemoControls = true,
+  banner,
 }: CoalitionLiveViewProps) {
   const [mode, setMode] = useState<DemoViewMode>(state);
 
@@ -95,6 +101,7 @@ export function CoalitionLiveView({
         </div>
 
         {/* Dev state switcher styled as a segmented control */}
+        {showDemoControls && (
         <div
           role="group"
           aria-label="Preview UI state"
@@ -120,7 +127,10 @@ export function CoalitionLiveView({
             );
           })}
         </div>
+        )}
       </div>
+
+      {banner}
 
       <StateGate loadState={activeLoadState} coalitionState={activeCoalition.state}>
         <PactCertificate coalition={activeCoalition} agents={agents} />
