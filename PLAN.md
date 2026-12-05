@@ -101,7 +101,27 @@ The rule: **every tool owns different folders**, so nobody overwrites anyone els
 
 ---
 
-## 5. Rules for speed
+## 5. The AI bridge (how Claude drives Codex + Gemini while you're away)
+
+Claude Code is the hub. It runs the other two AIs **as command-line tools on this PC**, and none of them share chat windows:
+
+```
+               ┌──────────── you (phone via Remote Control, or desk) ────────────┐
+               ▼                                                                  │
+        Claude Code (this session, D:\PACT) ── reviews, tests, commits, pushes ───┘
+          │                         │                              │
+  codex exec "<task>"      gemini -p "<task>"                git push → GitHub (PACT)
+  (ChatGPT login,          (Google login,                    public repo, the record
+   edits its own files)     research + UI files)             of every change
+```
+
+- **Shared rules:** `AGENTS.md` (Codex reads it automatically) and `GEMINI.md` (imports AGENTS.md). Both define file ownership, so the AIs never edit the same files.
+- **Loop:** Claude writes a task → runs `codex exec` / `gemini -p` → reads its report + diff → runs the tests → commits and pushes if green, otherwise sends it back with the errors.
+- **Keeps working while you're away** if: the PC is on and awake, this session is open, and permission mode lets Claude run commands without asking.
+- **Steering from your phone:** turn on **Remote Control** for this session in the Claude app. Then you can read progress and type "continue" or "stop" from anywhere.
+- **Limits:** Claude Pro, ChatGPT Plus and Gemini all have usage caps. If one hits its cap, Claude shifts that work to another tool or does it itself.
+
+## 6. Rules for speed
 
 - **If a task is stuck for 45+ min, cut it** (PRD section 9). Don't fight it.
 - **Claude usage:** use it only for code and debugging. Writing goes to ChatGPT, research to Gemini.
