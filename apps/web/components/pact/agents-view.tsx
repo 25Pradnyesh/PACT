@@ -7,6 +7,7 @@ import { DataSourceBanner } from "@/components/data-source-banner";
 import { PageHeader } from "@/components/pact/page-header";
 import { AgentAvatar, Panel, Pill, Row, Tabs, TextLink, type PillTone } from "@/components/pact/ui";
 import { formatHbar, formatUsdc, truncateHex } from "@/lib/format";
+import { useEnsStatus, type EnsState } from "@/lib/use-ens-status";
 import { usePactData, type PactData } from "@/lib/use-pact-data";
 
 const ROLE_TABS = [
@@ -24,7 +25,9 @@ const ROLE_PILLS: Record<Role, { label: string; tone: PillTone }> = {
   orchestrator: { label: "Orchestrator", tone: "grey" },
 };
 
-function AgentCard({ agent, data }: { agent: AgentIdentity; data: PactData }) {
+function AgentCard({ agent: local, data, ens }: { agent: AgentIdentity; data: PactData; ens?: EnsState }) {
+  // A name that resolves on Sepolia wins over the local config fallback.
+  const agent = ens?.status === "resolved" ? ens.agent : local;
   const buyerIndex = data.agents.filter((a) => a.role === "buyer").findIndex((a) => a.ensName === agent.ensName);
   const { ensName, role, hederaAccountId, evmAddress, endpoint, resolvedFromEns } = agent;
   const { coalition, quotes, live } = data;
@@ -47,7 +50,13 @@ function AgentCard({ agent, data }: { agent: AgentIdentity; data: PactData }) {
         <Row label="Endpoint" value={endpoint ?? "Not set"} />
         <Row
           label="Resolution"
-          value={<Pill tone={resolvedFromEns ? "green" : "amber"}>{resolvedFromEns ? "Resolved via ENS" : "From local config"}</Pill>}
+          value={
+            !ens || ens.status === "checking" ? (
+              <Pill tone="grey">Checking ENS…</Pill>
+            ) : (
+              <Pill tone={resolvedFromEns ? "green" : "amber"}>{resolvedFromEns ? "Resolved via ENS" : "Not on ENS, from local config"}</Pill>
+            )
+          }
         />
         {role === "buyer" && (
           <>
@@ -94,6 +103,7 @@ function AgentDirectory({ data }: { data: PactData }) {
   const role = useSearchParams().get("role");
   const current = ROLE_TABS.find((tab) => tab.key === role)?.key ?? "all";
   const { agents } = data;
+  const ens = useEnsStatus(agents.map((a) => ({ name: a.ensName, role: a.role })));
   const visibleAgents = current === "all" ? agents : agents.filter((agent) => agent.role === current);
   const tabs = [
     { key: "all", label: `All agents (${agents.length})`, href: "/agents" },
@@ -109,7 +119,7 @@ function AgentDirectory({ data }: { data: PactData }) {
       <Tabs items={tabs} current={current} />
       {visibleAgents.length > 0 ? (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {visibleAgents.map((agent) => <AgentCard key={agent.ensName} agent={agent} data={data} />)}
+          {visibleAgents.map((agent) => <AgentCard key={agent.ensName} agent={agent} data={data} ens={ens[agent.ensName]} />)}
         </div>
       ) : (
         <Panel className="text-sm text-ink-muted">No agents with this role in the current run.</Panel>

@@ -1,5 +1,5 @@
 /**
- * PACT end-to-end scenario runner (PRD §1). Usage: pnpm scenario <success|breach|expiry>
+ * PACT end-to-end scenario runner (PRD §1). Usage: pnpm scenario <success|breach|expiry|all>
  *
  * Every agent signs its own transactions with its own key. Every decision is published to HCS.
  * Supplier prices + artifact are a SIMULATED fixture; escrow, swap, payments and HCS are REAL testnet actions.
@@ -26,9 +26,12 @@ import {
 } from "./treasury.js";
 
 type Scenario = "success" | "breach" | "expiry";
-const scenario = process.argv[2] as Scenario;
-if (!["success", "breach", "expiry"].includes(scenario)) {
-  console.error("usage: pnpm scenario <success|breach|expiry>");
+const ALL: Scenario[] = ["success", "breach", "expiry"];
+const arg = process.argv[2];
+// "all" runs the three in a row, for fresh demo data in one command (~4 min).
+const runs = arg === "all" ? ALL : ALL.filter((s) => s === arg);
+if (!runs.length) {
+  console.error("usage: pnpm scenario <success|breach|expiry|all>");
   process.exit(2);
 }
 
@@ -55,7 +58,7 @@ async function waitUntilChainTime(t: bigint, label: string) {
   }
 }
 
-async function main() {
+async function main(scenario: Scenario) {
   const runId = `${scenario}-${Date.now()}`;
   const coalitionId = keccak256(toHex(`pact-${runId}`));
   const log = new EvidenceLog();
@@ -315,7 +318,14 @@ async function main() {
   }
 }
 
-main().catch((e) => {
-  console.error(`\n❌ ${(e as Error).message}`);
-  process.exit(1);
-});
+(async () => {
+  for (const s of runs) {
+    try {
+      await main(s);
+    } catch (e) {
+      console.error(`\n❌ ${s}: ${(e as Error).message}`);
+      process.exitCode = 1;
+      return; // stop: later runs would hit the same problem
+    }
+  }
+})();
