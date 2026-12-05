@@ -29,6 +29,8 @@ function eventLabel(type: HcsMessage["type"]): string {
       return "Deposit";
     case "UNDERWRITE":
       return "Underwrite";
+    case "AI_PROPOSAL":
+      return "AI proposal";
     case "SWAP_DECISION":
       return "Swap decision";
     case "SWAP_RESULT":
@@ -90,6 +92,12 @@ function summarizeMessage(msg: HcsMessage): ReactNode {
         <>
           Collateral {formatHbar(msg.data.collateralTinybar)}, fee{" "}
           {formatHbar(msg.data.feeTinybar)}
+        </>
+      );
+    case "AI_PROPOSAL":
+      return (
+        <>
+          {msg.data.proposal}: {msg.data.rationale}
         </>
       );
     case "SWAP_DECISION":

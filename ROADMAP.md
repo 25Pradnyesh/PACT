@@ -96,7 +96,7 @@ New to any of these terms? Read [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md) fir
 
 | # | Task | Owner | What it does / why it matters |
 |---|---|---|---|
-| C7 | ⬜ LLM proposes, guardrails decide | CC | Before each decision (buyer joins? treasury swaps now or waits?), an LLM reads the live numbers and writes a **proposal plus a one-line rationale**, published to HCS. The deterministic guardrails keep a **hard veto**, so the AI can never move money outside the limits. That makes it truly an "AI agent that thinks", while keeping the PRD rule that an LLM can't push money past the limits. About 2 h. |
+| C7 | ✅ LLM proposes, guardrails decide | CC | **Built Sat 11:00:** `agents/src/ai.ts`, Claude Opus 5.5, `AI_PROPOSAL` on HCS, needs `ANTHROPIC_API_KEY`. Before each decision (buyer joins? treasury swaps now or waits?), an LLM reads the live numbers and writes a **proposal plus a one-line rationale**, published to HCS. The deterministic guardrails keep a **hard veto**, so the AI can never move money outside the limits. That makes it truly an "AI agent that thinks", while keeping the PRD rule that an LLM can't push money past the limits. About 2 h. |
 
 ## Stretch (only if Phase C is done early)
 

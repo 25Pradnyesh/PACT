@@ -18,6 +18,7 @@ const STEP_LABEL: Record<HcsMessageType, string> = {
   COALITION_CREATED: "Escrow opened",
   DEPOSIT: "Buyer deposit",
   UNDERWRITE: "Bond staked",
+  AI_PROPOSAL: "AI proposal",
   SWAP_DECISION: "Swap decision",
   SWAP_RESULT: "Swap executed",
   SUPPLIER_PAID: "Supplier paid",
@@ -117,6 +118,12 @@ export function ActivityView() {
                   <span className="min-w-0 flex-1 text-ink">
                     {STEP_LABEL[message.type]}
                     {message.origin === "simulated" ? <span className="text-ink-muted"> (simulated)</span> : null}
+                    {message.type === "AI_PROPOSAL" ? (
+                      <span className="mt-0.5 block text-[12px] text-ink-muted">
+                        {message.actor.split(".")[0]} proposed {message.data.proposal}
+                        {message.data.executed ? "" : message.data.rulesPass ? ", held back" : ", vetoed by guardrails"}: {message.data.rationale}
+                      </span>
+                    ) : null}
                   </span>
                   <time className="shrink-0 text-[12px] text-ink-muted tabular-nums" dateTime={new Date(message.ts).toISOString()}>
                     {time.format(message.ts)}

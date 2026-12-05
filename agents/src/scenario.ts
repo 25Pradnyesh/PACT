@@ -11,6 +11,7 @@ import { publicClient, tinybarToWeibar, weibarToTinybar } from "./lib/chain.js";
 import { confirm, escrowAddress, escrowAs } from "./lib/escrow.js";
 import { need } from "./lib/env.js";
 import { EvidenceLog } from "./lib/hcs.js";
+import { AI_MODEL, aiEnabled, finalDecision, propose } from "./ai.js";
 import { resolveAll } from "./identity.js";
 import { artifactBytes, baselineQuote, coalitionQuote, sha256Hex32, SUPPLIER_ENS } from "./supplier.js";
 import {
@@ -109,12 +110,32 @@ async function main() {
     if (!economics.pass) throw new Error("coalition not economically favourable — no execution (by design)");
 
     // 4 ── each buyer decides independently
-    console.log("4. Buyers decide");
-    BUYERS.forEach((b, i) => {
-      const d = buyerDecides(b, baselines[i]!, sharesUsdc[i]!);
-      console.log(`  ${d.join ? "✓" : "✗"} ${b.ens}: share ${usdc(d.shareUsdc)} — ${d.reason}`);
-      if (!d.join) throw new Error(`${b.ens} declined`);
-    });
+    console.log(`4. Buyers decide (${aiEnabled() ? `AI advisor ${AI_MODEL} + rules veto` : "rules only, set ANTHROPIC_API_KEY for the AI advisor"})`);
+    const buyerDecisions = BUYERS.map((b, i) => buyerDecides(b, baselines[i]!, sharesUsdc[i]!));
+    const buyerAi = await Promise.all(
+      BUYERS.map((b, i) =>
+        propose("buyer_join", "buyer agent", {
+          myBaselineSoloPriceUsdc: baselines[i]!.priceUsdc,
+          myCoalitionShareUsdc: sharesUsdc[i]!,
+          myMaxBudgetUsdc: b.maxBudgetUsdc,
+          myMinPersonalSavingsUsdc: b.minPersonalSavingsUsdc,
+          coalitionNetSavingsUsdc: economics.netSavingsUsdc,
+          deliveryGuaranteedByUnderwriterCollateralTinybar: offer.collateralTinybar,
+          supplierIsSimulated: true,
+        }),
+      ),
+    );
+    for (const [i, b] of BUYERS.entries()) {
+      const d = buyerDecisions[i]!;
+      const ai = buyerAi[i]!;
+      const join = finalDecision(ai, d.join);
+      if (ai) {
+        console.log(`  🤖 ${b.ens} AI proposes ${ai.proposal}: ${ai.rationale}`);
+        await log.publish({ ...base(b.ens), type: "AI_PROPOSAL", data: { decision: "buyer_join", proposal: ai.proposal, rationale: ai.rationale, model: ai.model, rulesPass: d.join, executed: join } });
+      }
+      console.log(`  ${join ? "✓" : "✗"} ${b.ens}: share ${usdc(d.shareUsdc)} — ${join || !d.join ? d.reason : "AI declined"}`);
+      if (!join) throw new Error(`${b.ens} declined`);
+    }
 
     // 5 ── create coalition on-chain
     console.log("5. Create coalition escrow");
@@ -199,14 +220,31 @@ async function main() {
     };
 
     const pre = await decide("pre-execute");
-    if (!pre.ok) {
-      // Guardrails said no: never touch the money. Coalition expires and everyone is refunded on-chain.
+    const swapAi = await propose("treasury_swap", "treasury agent", {
+      swapInputTinybar: pre.plan.needTinybar,
+      expectedOutputUsdc: pre.plan.quote.amountOutUsdc,
+      requiredUsdcForSupplier: cq.priceUsdc,
+      expectedSlippageBps: pre.plan.quote.expectedSlippageBps,
+      quoteAgeMs: Date.now() - pre.plan.quote.fetchedAt,
+      netSavingsAfterSwapUsdc: pre.econ.netSavingsUsdc,
+      pooledBuyerFundsTinybar: pooled,
+      policy: TREASURY_POLICY,
+      guardrailsPass: pre.ok,
+      ifWait: "the coalition expires and every buyer is refunded in full",
+    });
+    const go = finalDecision(swapAi, pre.ok);
+    if (swapAi) {
+      console.log(`  🤖 treasury AI proposes ${swapAi.proposal}: ${swapAi.rationale}`);
+      await log.publish({ ...base(TREASURY_ENS), type: "AI_PROPOSAL", data: { decision: "treasury_swap", proposal: swapAi.proposal, rationale: swapAi.rationale, model: swapAi.model, rulesPass: pre.ok, executed: go } });
+    }
+    if (!go) {
+      // Guardrails or the AI said no: never touch the money. Coalition expires and everyone is refunded on-chain.
       console.log("  ✋ treasury declines — waiting for funding deadline, then expire (refunds)");
       await waitUntilChainTime(fundingDeadline, "funding deadline");
       const h = await confirm(await escrowAs("HEDERA_OPERATOR").write.expire([coalitionId]));
       await log.publish({ ...base("orchestrator.pactdemo.eth"), type: "EXPIRED", data: { refundedTinybar: (totalTinybar + offer.collateralTinybar).toString(), txId: h } });
       await log.publish({ ...base("orchestrator.pactdemo.eth"), type: "DISSOLVED", data: {} });
-      console.log("\n✅ guardrails rejected the trade — no execution, full refunds");
+      console.log(`\n✅ treasury declined the trade (${pre.ok ? "AI advised wait" : "guardrails failed"}) — no execution, full refunds`);
       return;
     }
 
