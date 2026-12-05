@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 
 const NAV_ITEMS = [
-  { href: "/", label: "Coalition" },
+  { href: "/coalition", label: "Coalition" },
   { href: "/treasury", label: "Treasury" },
   { href: "/evidence", label: "Evidence" },
 ] as const;

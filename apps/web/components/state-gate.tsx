@@ -28,7 +28,7 @@ export function PageSkeleton() {
         </CardContent>
       </Card>
       <div className="grid gap-6 lg:grid-cols-12">
-        <Card className="lg:col-span-8">
+        <Card className="min-w-0 lg:col-span-8">
           <CardHeader>
             <Skeleton className="h-5 w-44" />
           </CardHeader>
@@ -38,7 +38,7 @@ export function PageSkeleton() {
             <Skeleton className="h-10 w-3/4" />
           </CardContent>
         </Card>
-        <Card className="lg:col-span-4">
+        <Card className="min-w-0 lg:col-span-4">
           <CardHeader>
             <Skeleton className="h-5 w-36" />
           </CardHeader>

@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { Geist_Mono, Public_Sans } from "next/font/google";
-import { Nav } from "@/components/nav";
 import "./globals.css";
 
 const publicSans = Public_Sans({
@@ -26,10 +25,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${publicSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-paper text-ink">
-        <Nav />
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">
-          {children}
-        </main>
+        {children}
       </body>
     </html>
   );

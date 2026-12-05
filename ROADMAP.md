@@ -53,6 +53,7 @@ New to any of these terms? Read [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md) fir
 | C1 | ✅ Coalition "projector" | CX | A pure function that turns the list of HCS messages into a `Coalition` + ledger + evidence list. The website then needs only the HCS feed to draw every screen. Easy to test, no chain calls. |
 | C2 | ⬜ On-chain state reader | CX | `apps/web/lib/escrow.ts` reads `getCoalition(id)` from the contract, so the UI shows the true state even if HCS lags. |
 | C3 | ⬜ Swap mock → live | CC | Pages load live data when env vars are set, else fall back to mock with a visible "demo data" banner. |
+| C0 | ✅ Landing page at `/` | CC | Cobalt hero with the stippled landscape; app moved to `/coalition`. Full frontend plan: [docs/FRONTEND-PLAN.md](docs/FRONTEND-PLAN.md). |
 | C4 | ⬜ Coalition picker | GM | A dropdown of recent coalitions (from HCS), so judges can open the success, breach or expiry run. |
 | C5 | 🟡 UI polish (security-print redesign shipped) | **YOU** + GM | Your strength: spacing, motion, mobile layout, copy. Make the savings number and guardrail ✓/✗ the stars of the page. |
 | C6 | ⬜ ENS live on the page | CC | Agent cards resolve ENS **in the browser** (ENS prize: "functional demo, no hard-coded values"). |

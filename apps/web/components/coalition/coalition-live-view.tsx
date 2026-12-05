@@ -132,7 +132,7 @@ export function CoalitionLiveView({
         />
 
         <div className="grid items-start gap-6 lg:grid-cols-12">
-          <div className="lg:col-span-8">
+          <div className="min-w-0 lg:col-span-8">
             <SavingsBreakdown
               quotes={quotes}
               members={activeCoalition.members}
@@ -140,7 +140,7 @@ export function CoalitionLiveView({
               minSavingsUsdc={minSavingsUsdc}
             />
           </div>
-          <div className="lg:col-span-4">
+          <div className="min-w-0 lg:col-span-4">
             <AgentCards agents={agents} members={activeCoalition.members} />
           </div>
         </div>
