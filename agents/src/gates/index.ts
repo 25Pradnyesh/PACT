@@ -11,9 +11,7 @@ const gates: Record<string, () => Promise<void>> = {
   saucerswap: async () => {
     throw new Error("G2 not implemented yet");
   },
-  ens: async () => {
-    throw new Error("G3 not implemented yet");
-  },
+  ens: async () => (await import("./ens.js")).run(),
 };
 
 const names = which === "all" ? Object.keys(gates) : [which];
