@@ -2,8 +2,148 @@
 
 **Buy together. Spend less. Guarantee execution.**
 
-PACT is an autonomous coordination protocol where AI buyer agents form temporary purchasing coalitions, buy a service at a volume price, and are protected by a collateral-backed underwriter. A coalition executes only when its verified net savings clear a threshold. Delivery is checked by hash, settlement is deterministic, and every decision is recorded on Hedera Consensus Service. Agents discover each other through ENS.
+PACT lets three buyer agents form a temporary group to buy market-data API credits at a volume price. The group proceeds only when the deal clears its savings threshold after fees. A Hedera escrow holds buyer deposits and underwriter collateral, and the buyers verify delivery by hash. Agents use Sepolia ENS for discovery and record their decisions in a public Hedera evidence log.
 
-Built for **ETHGlobal Agentic Markets** · Hedera testnet · ENS (Sepolia)
+## Live on Hedera testnet
 
-> 🚧 Work in progress during the hackathon. See [PRD.md](PRD.md) for the spec and [PLAN.md](PLAN.md) for the build plan.
+| Evidence | Public value | HashScan |
+| --- | --- | --- |
+| HCS evidence topic | `0.0.11737968` | [Topic](https://hashscan.io/testnet/topic/0.0.11737968) |
+| PactEscrow | `0x0d9270749760991ebeb04ee6fedaa25353a6fc40` | [Contract](https://hashscan.io/testnet/contract/0x0d9270749760991ebeb04ee6fedaa25353a6fc40) |
+| buyer-a | `0.0.11737962` | [Account](https://hashscan.io/testnet/account/0.0.11737962) |
+| buyer-b | `0.0.11737963` | [Account](https://hashscan.io/testnet/account/0.0.11737963) |
+| buyer-c | `0.0.11737964` | [Account](https://hashscan.io/testnet/account/0.0.11737964) |
+| supplier | `0.0.11737965` | [Account](https://hashscan.io/testnet/account/0.0.11737965) |
+| underwriter | `0.0.11737966` | [Account](https://hashscan.io/testnet/account/0.0.11737966) |
+| treasury | `0.0.11737967` | [Account](https://hashscan.io/testnet/account/0.0.11737967) |
+| Success coalition | `0x68acbdfa5591774bda9f16f448cac1c7c110844640cf64b879b775f560fa2fcf` | [HCS #3–#25](https://hashscan.io/testnet/topic/0.0.11737968) |
+| Breach coalition | `0x5649c6e4778a8253348d22186d79d0dc9dbdf07b2e1f58716a13e894eb5e8533` | [HCS #26–#48](https://hashscan.io/testnet/topic/0.0.11737968) |
+| Expiry coalition | `0xae46018a479c19b740ddb5f721546b0df2661d69bc49bc02cdea7fab13ca7b18` | [HCS #49–#62](https://hashscan.io/testnet/topic/0.0.11737968) |
+
+Later runs with `pnpm scenario all` append more coalitions to the same topic.
+
+Live demo: _Vercel URL coming_
+
+Video: _coming_
+
+## How it works
+
+The operator runs the agents locally. Each agent signs its own transactions. The escrow holds HBAR and enforces the coalition's state transitions. The website reads the public log and escrow state and needs no backend server or database.
+
+1. Discover the agents through ENS and ensure the treasury and supplier are associated with USDC.
+2. Buyers publish their intents. The supplier fixture quotes each buyer and gives the group a volume quote.
+3. Price the deal with a live SaucerSwap quote and a rule-based underwriter offer. Net savings are the sum of the solo quotes minus the volume price, underwriting fee, swap cost, and estimated chain fees. The code uses integers in the smallest units, tinybars for HBAR and micro-USDC for USDC.
+4. Each buyer decides whether to join using its own rules and, when available, an AI proposal.
+5. The operator creates the coalition in `PactEscrow` with shares, deadlines, and underwriting limits.
+6. Each buyer deposits its exact HBAR share. The underwriter posts collateral and sets its fee within the cap. All three deposits and the collateral make the escrow ready.
+7. If the treasury approves the trade, it releases the pooled HBAR less the underwriting fee, swaps for the exact USDC amount on SaucerSwap, pays the supplier, and attests to payment on-chain. It refunds unused pooled HBAR to buyers.
+8. The supplier commits the delivery hash. Buyers hash the artifact themselves and confirm receipt on-chain. The third matching receipt settles the escrow. Deadlines allow breach or expiry when a run stalls.
+
+```text
+Proposed -- deposits + collateral --> Ready -- treasury executes --> Executing
+  Proposed or Ready -- funding deadline passes before execution --> Expired
+  Executing -- supplier paid + delivery hash --> Delivered -- 3 receipts --> Settled
+  Executing or Delivered -- paid + delivery deadline passes without 3 receipts --> Breached
+```
+
+## How the agents decide
+
+### Should a buyer join?
+
+Each buyer reads its solo quote from the supplier fixture and its calculated share of the group price and fees. That calculation includes the cost from the live SaucerSwap quote. The rules require the share to fit the buyer's budget and meet its minimum personal savings. The model sees those numbers and limits, the group's net savings, the offered collateral, and the supplier's simulated status. It proposes `join` or `decline` with a one-line rationale.
+
+### Should the treasury swap now?
+
+The treasury reads a fresh SaucerSwap quote for the supplier's exact USDC amount, a spot quote to estimate slippage, and its live Hedera HBAR balance. It recalculates net savings with the updated swap cost and checks that the trade fits the pooled funds. The model sees the swap amounts, supplier price, estimated slippage, quote age, net savings, pooled funds, policy limits, and the rule check result. It proposes `swap` or `wait` with a one-line rationale.
+
+The treasury applies all five limits in `TREASURY_POLICY`.
+
+1. Expected slippage must be at most **1% (100 basis points)**.
+2. The quote must be at most **30 seconds (30,000 ms)** old.
+3. Net savings after swap costs must be at least **2 USDC**.
+4. The treasury must retain at least **5 HBAR** after the swap.
+5. The planned HBAR input, including headroom, must be at most **50 HBAR** per swap.
+
+The treasury checks before taking pooled funds and again with a fresh quote just before submitting the swap. The router's maximum input is also capped by the funded amount.
+
+### How proposals are recorded and enforced
+
+HCS records each available model proposal as `AI_PROPOSAL`, with the decision, proposed action, rationale, model, rule check result, and an `executed` flag for the combined decision. `SWAP_DECISION` records the rule checks and any failed limits. `SWAP_RESULT` records the actual swap amounts and transaction reference.
+
+`finalDecision` gives deterministic rules a hard veto. The agent acts only when the rules pass and any available proposal agrees. An LLM can never move money past the limits. The advisor uses Gemini when its credential is set, then Claude if only its credential is set. Without an API key, or if the selected advisor returns no valid proposal, the agents run on rules alone.
+
+## Three outcomes
+
+**Success.** After the treasury attests to payment, only the designated supplier can commit the delivery hash. Each buyer can confirm one matching receipt before the delivery deadline. The third receipt sets the state to `Settled` and pays the underwriter its collateral plus the fee.
+
+**Breach.** In the reference run the supplier is paid and never delivers. Once the delivery deadline passes without all three receipts, anyone can call `claimBreach` if the treasury has attested to payment. The escrow becomes `Breached` and pays the underwriter's collateral plus the fee to buyers pro rata by their escrow shares.
+
+**Expiry.** In the reference run only two buyers fund. After the funding deadline, anyone can call `expire` on a coalition still in `Proposed` or `Ready`. The escrow becomes `Expired` and refunds everyone who put funds in. Buyers get back their full deposits and the underwriter gets back its collateral.
+
+## Sponsor tech
+
+**Hedera.** `PactEscrow` runs on the Hedera EVM and holds HBAR. The treasury swaps HBAR for USDC on SaucerSwap V2 and pays the supplier with a Hedera Token Service (HTS) transfer. Hedera Consensus Service (HCS) stores an ordered evidence log, from `INTENT` and `ECON_CHECK` through the swap, payment, and outcome. The site reads HCS messages from the Hedera Mirror Node and checks escrow state on-chain.
+
+**ENS.** Agents look up subnames such as `buyer-a.pactdemo.eth` on Sepolia. The text records `pact.role`, `pact.hedera`, and `description` provide the agent's role, Hedera account, and description. The site resolves the records in the browser. If a name fails to resolve, the agents use local config and the UI shows “From local config”. The runner rejects a resolved role or Hedera account that conflicts with its config. An ENS name identifies an agent. Honesty depends on the agent's actions.
+
+## What is real vs simulated
+
+The supplier is simulated, including its quotes and delivery artifact. Escrow calls, HBAR deposits and collateral, SaucerSwap swaps, HTS USDC payments, and HCS message submissions are real testnet transactions. The on-chain delivery commitment records the hash of the simulated artifact. Every ledger and UI item carries `origin: "real" | "simulated"`.
+
+## Repo layout
+
+- `packages/core` contains shared types, economics, allocation, guardrails, and the HCS schema.
+- `contracts` contains `PactEscrow.sol`, its tests, and the Hedera deployment script.
+- `agents` contains the scenario runner, role logic, AI advisor, and network adapters.
+- `apps/web` contains the read-only Next.js site and its Hedera and ENS readers.
+
+## Run it yourself
+
+Use Node.js and pnpm. Run the commands from the repository root.
+
+```sh
+pnpm install
+```
+
+Copy `.env.example` to `.env` for a fresh setup. Set `HEDERA_OPERATOR_ID` and `HEDERA_OPERATOR_KEY` using a funded ECDSA testnet account. Keep keys local and never commit `.env`. [Hedera setup guide](docs/HEDERA-SETUP.md)
+
+```sh
+pnpm gate hedera
+pnpm --filter @pact/contracts deploy:hedera
+```
+
+The Hedera gate creates or verifies the agent accounts and evidence topic. Deployment saves the new escrow address in `.env`.
+
+For AI advice, set `GEMINI_API_KEY` or `ANTHROPIC_API_KEY` locally and run `pnpm gate ai`. For ENS discovery with your own accounts, configure Sepolia subnames with your agent account IDs, set `ENS_PARENT_NAME` and `NEXT_PUBLIC_ENS_PARENT_NAME` to your parent name, and run `pnpm gate ens`. [ENS setup guide](docs/ENS-SETUP.md)
+
+Pick one scenario. `all` runs success, breach, and expiry in sequence.
+
+```sh
+pnpm scenario success
+pnpm scenario breach
+pnpm scenario expiry
+pnpm scenario all
+```
+
+Start the read-only site and run the workspace tests.
+
+```sh
+pnpm --filter @pact/web dev
+pnpm -r test
+```
+
+## Known limits
+
+- PACT runs on testnets only.
+- The supplier's quotes and delivery artifact are simulated.
+- The contract requires exactly three buyers per coalition.
+- Free-tier Gemini rate limits can lead to a rules-only decision.
+- Only the operator CLI can start a run. The browser is read-only.
+- A buyer who withholds a receipt can trigger breach after the delivery deadline.
+
+## Links
+
+- [Project specification](PRD.md)
+- [Roadmap](ROADMAP.md)
+- [How PACT works](docs/HOW-IT-WORKS.md)
+- [ENS setup](docs/ENS-SETUP.md)
