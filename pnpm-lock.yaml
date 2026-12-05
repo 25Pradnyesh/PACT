@@ -301,6 +301,9 @@ importers:
       '@types/node':
         specifier: ^24.0.0
         version: 24.19.4
+      dotenv:
+        specifier: 18.0.10
+        version: 18.0.10
       hardhat:
         specifier: 3.24.0
         version: 3.24.0
