@@ -48,7 +48,7 @@ export function AgentCards({ agents, members }: AgentCardsProps) {
             return (
               <li key={agent.ensName} className="space-y-1.5 py-3.5 first:pt-1 last:pb-0">
                 <div className="flex items-baseline justify-between gap-2">
-                  <span className="truncate font-serif text-[16px] font-medium text-ink">
+                  <span className="truncate text-[16px] font-medium text-ink">
                     {agent.ensName}
                   </span>
                   <span className="shrink-0 text-[14px] text-ink-muted">

@@ -86,7 +86,7 @@ export function CoalitionLiveView({
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="font-serif text-[28px] font-semibold leading-[1.2] tracking-tight text-ink">
+          <h1 className="text-[28px] font-semibold leading-[1.2] tracking-tight text-ink">
             Coalition live
           </h1>
           <p className="mt-1 text-[14px] text-ink-muted">
@@ -98,7 +98,7 @@ export function CoalitionLiveView({
         <div
           role="group"
           aria-label="Preview UI state"
-          className="inline-flex flex-wrap items-center rounded-[6px] border border-engrave bg-surface p-0.5"
+          className="inline-flex flex-wrap items-center self-start rounded-lg border sm:shrink-0 sm:flex-nowrap border-engrave bg-surface p-0.5"
         >
           {MODE_LABELS.map((item) => {
             const active = mode === item.mode;
@@ -109,7 +109,7 @@ export function CoalitionLiveView({
                 onClick={() => setMode(item.mode)}
                 aria-pressed={active}
                 className={cn(
-                  "min-h-11 rounded-[4px] px-3 text-[14px] sm:min-h-8 font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ink",
+                  "min-h-11 rounded-md px-3 text-[14px] sm:min-h-8 font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ink",
                   active
                     ? "bg-ink text-paper"
                     : "text-ink-muted hover:text-ink",

@@ -1,6 +1,5 @@
 import { CoalitionState, type AgentIdentity, type Coalition } from "@pact/core";
-import { GuillocheBorder } from "@/components/guilloche";
-import { CoalitionSeal } from "@/components/seal";
+import { Badge } from "@/components/ui/badge";
 import { formatHbar, formatUsdc, truncateHex } from "@/lib/format";
 
 export interface PactCertificateProps {
@@ -8,15 +7,30 @@ export interface PactCertificateProps {
   agents: AgentIdentity[];
 }
 
+type BadgeVariant = "success" | "danger" | "secondary" | "info";
+
+const STATUS: Record<CoalitionState, { label: string; variant: BadgeVariant }> = {
+  [CoalitionState.None]: { label: "Draft", variant: "secondary" },
+  [CoalitionState.Proposed]: { label: "Collecting deposits", variant: "info" },
+  [CoalitionState.Ready]: { label: "Funded", variant: "info" },
+  [CoalitionState.Executing]: { label: "Buying", variant: "info" },
+  [CoalitionState.Delivered]: { label: "Delivered", variant: "info" },
+  [CoalitionState.Settled]: { label: "Settled", variant: "success" },
+  [CoalitionState.Breached]: { label: "Breached", variant: "danger" },
+  [CoalitionState.Expired]: { label: "Expired", variant: "secondary" },
+};
+
+/** Coalition summary: what was bought, what happened to the money, who signed. */
 export function PactCertificate({ coalition, agents }: PactCertificateProps) {
   const agentByEns = new Map(agents.map((a) => [a.ensName, a]));
   const economics = coalition.economics;
+  const status = STATUS[coalition.state];
 
   // The headline states what actually happened: savings are only "saved" once settled.
   const headline = (() => {
     switch (coalition.state) {
       case CoalitionState.Settled:
-        return { text: economics ? `Saved ${formatUsdc(economics.netSavingsUsdc)}` : "Settled", tone: "text-brass-ink" };
+        return { text: economics ? `Saved ${formatUsdc(economics.netSavingsUsdc)}` : "Settled", tone: "text-note" };
       case CoalitionState.Breached:
         return { text: `Buyers compensated ${formatHbar(coalition.collateralTinybar, 2)}`, tone: "text-seal" };
       case CoalitionState.Expired:
@@ -26,98 +40,69 @@ export function PactCertificate({ coalition, agents }: PactCertificateProps) {
     }
   })();
 
-  const comparisonText = economics
+  const comparison = economics
     ? `${formatUsdc(economics.baselineTotalUsdc)} bought alone, ${formatUsdc(economics.coalitionCostUsdc)} together`
-    : "Economics check awaiting supplier quotes";
+    : "Waiting for supplier quotes";
 
   return (
-    <section aria-labelledby="pact-certificate-title">
-      <GuillocheBorder>
-        <div className="flex flex-col gap-6 md:flex-row md:items-start md:justify-between">
-          {/* Seal stacks on top at 375px, sits on the right on desktop */}
-          <div className="order-first flex justify-center border-b border-engrave/50 pb-5 md:order-last md:border-b-0 md:border-l md:pb-0 md:pl-7">
-            <CoalitionSeal state={coalition.state} />
-          </div>
-
-          <div className="min-w-0 flex-1 space-y-6">
-            {/* Serial number, SKU, and certificate title */}
-            <div className="space-y-2">
-              <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-[14px]">
-                <div className="flex items-center gap-1.5">
-                  <span className="text-ink-muted">Serial</span>
-                  <span
-                    className="font-mono text-ink"
-                    title={coalition.id}
-                  >
-                    {truncateHex(coalition.id, 8, 6)}
-                  </span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <span className="text-ink-muted">SKU</span>
-                  <span className="font-medium text-ink">{coalition.skuId}</span>
-                </div>
-              </div>
-
-              <h2
-                id="pact-certificate-title"
-                className="font-serif text-[28px] font-semibold leading-[1.2] tracking-tight text-ink"
-              >
-                Coalition for market-data credits
-              </h2>
-            </div>
-
-            {/* Big serif outcome figure; brass only for a settled saving */}
-            <div className="border-y border-engrave/50 py-4">
-              <p className={`font-serif text-[44px] font-semibold leading-[1.08] tracking-tight tabular-nums ${headline.tone}`}>
-                {headline.text}
-              </p>
-              <p className="mt-1.5 text-[14px] text-ink-muted tabular-nums">
-                {comparisonText}
-              </p>
-            </div>
-
-            {/* Three buyer signatories as signature lines */}
-            <div className="space-y-2.5">
-              <p className="text-[14px] font-medium text-ink-muted">
-                Buyer signatories
-              </p>
-              <ul className="grid grid-cols-1 gap-5 md:grid-cols-3">
-                {coalition.members.map((member) => {
-                  const identity = agentByEns.get(member.ensName);
-                  return (
-                    <li key={member.ensName} className="min-w-0">
-                      <p className="truncate border-b border-engrave pb-1.5 font-serif text-[16px] font-medium text-ink">
-                        {member.ensName}
-                      </p>
-                      <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[14px] text-ink-muted">
-                        <span className="tabular-nums">
-                          {identity?.hederaAccountId ?? truncateHex(member.evmAddress)}
-                        </span>
-                        <span>
-                          {identity?.resolvedFromEns ? "Resolved via ENS" : "Local config"}
-                        </span>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-
-            {/* Underwriter guarantee */}
-            <p className="border-t border-engrave/50 pt-3.5 text-[14px] text-ink">
-              Guaranteed by{" "}
-              <span className="font-serif font-medium">
-                {coalition.underwriter.ensName}
-              </span>{" "}
-              with{" "}
-              <span className="font-semibold tabular-nums">
-                {formatHbar(coalition.collateralTinybar, 2)}
-              </span>{" "}
-              collateral
-            </p>
-          </div>
+    <section
+      aria-labelledby="pact-certificate-title"
+      className="rounded-xl border border-engrave/70 bg-surface"
+    >
+      <div className="flex flex-col gap-4 p-6 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0 space-y-1">
+          <h2 id="pact-certificate-title" className="text-[20px] font-semibold leading-tight text-ink">
+            Coalition for market-data credits
+          </h2>
+          <p className="flex flex-wrap gap-x-4 gap-y-1 text-[14px] text-ink-muted">
+            <span>
+              SKU <span className="text-ink">{coalition.skuId}</span>
+            </span>
+            <span title={coalition.id}>
+              ID <span className="font-mono text-ink">{truncateHex(coalition.id, 8, 6)}</span>
+            </span>
+          </p>
         </div>
-      </GuillocheBorder>
+        <Badge variant={status.variant} className="self-start">
+          <span className="size-1.5 rounded-full bg-current" aria-hidden="true" />
+          {status.label}
+        </Badge>
+      </div>
+
+      <div className="border-y border-engrave/50 px-6 py-5">
+        <p className={`text-[30px] font-semibold leading-tight tracking-tight tabular-nums sm:text-[36px] ${headline.tone}`}>
+          {headline.text}
+        </p>
+        <p className="mt-1 text-[14px] text-ink-muted tabular-nums">{comparison}</p>
+      </div>
+
+      <div className="grid gap-6 p-6 md:grid-cols-[1fr_auto]">
+        <div className="min-w-0">
+          <h3 className="text-[14px] font-medium text-ink-muted">Buyers</h3>
+          <ul className="mt-2 grid gap-3 sm:grid-cols-3">
+            {coalition.members.map((member) => {
+              const identity = agentByEns.get(member.ensName);
+              return (
+                <li key={member.ensName} className="min-w-0">
+                  <p className="truncate text-[14px] font-medium text-ink">{member.ensName}</p>
+                  <p className="text-[14px] text-ink-muted tabular-nums">
+                    {identity?.hederaAccountId ?? truncateHex(member.evmAddress)}
+                    <span className="mx-1.5 text-engrave" aria-hidden="true">/</span>
+                    {identity?.resolvedFromEns ? "ENS" : "Local config"}
+                  </p>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+        <div className="min-w-0 md:border-l md:border-engrave/50 md:pl-6">
+          <h3 className="text-[14px] font-medium text-ink-muted">Underwriter</h3>
+          <p className="mt-2 truncate text-[14px] font-medium text-ink">{coalition.underwriter.ensName}</p>
+          <p className="text-[14px] text-ink-muted tabular-nums">
+            {formatHbar(coalition.collateralTinybar, 2)} collateral
+          </p>
+        </div>
+      </div>
     </section>
   );
 }

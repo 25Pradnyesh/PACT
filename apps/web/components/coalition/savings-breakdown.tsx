@@ -69,7 +69,7 @@ export function SavingsBreakdown({
 
       <CardContent className="space-y-5">
         {/* Comparison bars */}
-        <div className="space-y-3.5 rounded-[6px] border border-engrave/60 bg-paper p-4">
+        <div className="space-y-3.5 rounded-lg border border-engrave/60 bg-paper p-4">
           <div className="space-y-1.5">
             <div className="flex items-center justify-between gap-2 text-[14px]">
               <span className="text-ink-muted">Sum of three individual baselines</span>

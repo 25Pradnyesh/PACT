@@ -122,7 +122,7 @@ export function EvidenceList({ items }: EvidenceListProps) {
                       href={item.href}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex min-h-11 items-center rounded-[4px] text-[14px] font-medium text-ink underline decoration-engrave underline-offset-4 transition-colors outline-none hover:decoration-ink focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface whitespace-nowrap"
+                      className="inline-flex min-h-11 items-center rounded-md text-[14px] font-medium text-ink underline decoration-engrave underline-offset-4 transition-colors outline-none hover:decoration-ink focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface whitespace-nowrap"
                     >
                       {explorerLinkLabel(item)}
                     </a>

@@ -19,7 +19,7 @@ export function Nav() {
         <div className="flex items-center gap-6 sm:gap-8">
           <Link
             href="/"
-            className="rounded-[4px] font-serif text-[20px] font-semibold tracking-tight text-ink outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
+            className="rounded-md text-[20px] font-semibold tracking-tight text-ink outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
           >
             PACT
           </Link>

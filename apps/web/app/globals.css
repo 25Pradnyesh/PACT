@@ -12,8 +12,8 @@
   --color-engrave: var(--engrave);
   --color-note: var(--note);
   --color-seal: var(--seal);
-  --color-brass: var(--brass);
-  --color-brass-ink: var(--brass-ink);
+  --color-brand: var(--brand);
+  --color-brand-ink: var(--brand-ink);
   --color-surface: var(--surface);
   --color-ink-muted: var(--ink-muted);
 
@@ -39,29 +39,28 @@
 
   /* Typography */
   --font-sans: var(--font-public-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-serif: var(--font-source-serif), ui-serif, Georgia, serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
-  --font-heading: var(--font-source-serif), ui-serif, Georgia, serif;
+  --font-heading: var(--font-public-sans), ui-sans-serif, system-ui, sans-serif;
 
   /* Consistent 6px panel radius */
-  --radius-sm: 4px;
+  --radius-sm: 6px;
   --radius-md: 6px;
-  --radius-lg: 6px;
-  --radius-xl: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
 }
 
 :root {
-  /* Security-print core tokens (light mode) */
-  --paper: #EEF1F4;
-  --ink: #14213D;
-  --ink-deep: #0E1729;
-  --engrave: #8A97AD;
-  --note: #2F6B4F;
-  --seal: #A23B2A;
-  --brass: #B08D2E;
-  --brass-ink: #8A6D1E; /* brass as text: 4.6:1 on surface */
-  --surface: #F7F9FB;
-  --ink-muted: #4A5872;
+  /* Clean neutral tokens: paper=page, surface=card, ink=text, engrave=hairline, note=positive, seal=negative, brand=accent */
+  --paper: #F5F7FA;
+  --ink: #101828;
+  --ink-deep: #0C1118;
+  --engrave: #C9D1DC;
+  --note: #067647;
+  --seal: #B42318;
+  --brand: #2F5BEA;
+  --brand-ink: #2549C7; /* brand as text on white */
+  --surface: #FFFFFF;
+  --ink-muted: #475467;
 
   /* Semantic mappings */
   --background: var(--paper);
@@ -72,11 +71,11 @@
   --popover-foreground: var(--ink);
   --primary: var(--ink);
   --primary-foreground: var(--surface);
-  --secondary: #E4E9EF;
+  --secondary: #EEF1F5;
   --secondary-foreground: var(--ink);
-  --muted: #E4E9EF;
+  --muted: #EEF1F5;
   --muted-foreground: var(--ink-muted);
-  --accent: #E4E9EF;
+  --accent: #EEF1F5;
   --accent-foreground: var(--ink);
   --destructive: var(--seal);
   --border: var(--engrave);
@@ -86,16 +85,16 @@
 }
 
 .dark {
-  --paper: #0E1729;
+  --paper: #0C1118;
   --ink: #E6EBF2;
-  --ink-deep: #0E1729;
-  --engrave: #5E6E8A;
-  --note: #5BB086;
-  --seal: #E57362;
-  --brass: #D8B550;
-  --brass-ink: #D8B550;
-  --surface: #16223A;
-  --ink-muted: #A3B1C6;
+  --ink-deep: #0C1118;
+  --engrave: #344054;
+  --note: #47CD89;
+  --seal: #F97066;
+  --brand: #7EA2FF;
+  --brand-ink: #7EA2FF;
+  --surface: #141B27;
+  --ink-muted: #98A2B3;
 
   --background: var(--paper);
   --foreground: var(--ink);
@@ -105,11 +104,11 @@
   --popover-foreground: var(--ink);
   --primary: var(--ink);
   --primary-foreground: var(--ink-deep);
-  --secondary: #1D2C49;
+  --secondary: #1C2533;
   --secondary-foreground: var(--ink);
-  --muted: #1D2C49;
+  --muted: #1C2533;
   --muted-foreground: var(--ink-muted);
-  --accent: #1D2C49;
+  --accent: #1C2533;
   --accent-foreground: var(--ink);
   --destructive: var(--seal);
   --border: var(--engrave);
@@ -119,16 +118,16 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not(.light) {
-    --paper: #0E1729;
+    --paper: #0C1118;
     --ink: #E6EBF2;
-    --ink-deep: #0E1729;
-    --engrave: #5E6E8A;
-    --note: #5BB086;
-    --seal: #E57362;
-    --brass: #D8B550;
-    --brass-ink: #D8B550;
-    --surface: #16223A;
-    --ink-muted: #A3B1C6;
+    --ink-deep: #0C1118;
+    --engrave: #344054;
+    --note: #47CD89;
+    --seal: #F97066;
+    --brand: #7EA2FF;
+    --brand-ink: #7EA2FF;
+    --surface: #141B27;
+    --ink-muted: #98A2B3;
 
     --background: var(--paper);
     --foreground: var(--ink);
@@ -138,11 +137,11 @@
     --popover-foreground: var(--ink);
     --primary: var(--ink);
     --primary-foreground: var(--ink-deep);
-    --secondary: #1D2C49;
+    --secondary: #1C2533;
     --secondary-foreground: var(--ink);
-    --muted: #1D2C49;
+    --muted: #1C2533;
     --muted-foreground: var(--ink-muted);
-    --accent: #1D2C49;
+    --accent: #1C2533;
     --accent-foreground: var(--ink);
     --destructive: var(--seal);
     --border: var(--engrave);
@@ -183,18 +182,12 @@
   body {
     @apply bg-paper text-ink text-[14px] leading-relaxed;
   }
-  h1,
-  h2,
-  h3,
-  .font-serif {
-    font-optical-sizing: auto;
-  }
 }
 
 /* Browser surfaces carry the palette too */
 @layer base {
   ::selection {
-    background: color-mix(in srgb, var(--brass) 35%, transparent);
+    background: color-mix(in srgb, var(--brand) 22%, transparent);
     color: var(--ink);
   }
   html {
