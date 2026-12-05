@@ -8,7 +8,25 @@ The agents look each other up by ENS. Until these records exist, every run falls
 - Some Sepolia ETH for gas (any Sepolia faucet).
 - Testnet USDC on Sepolia: ENSv2 charges `.eth` registrations in testnet stablecoins.
 
-## 2. Register the parent
+## 2. Recommended: the local registration utility
+
+The ENS app's funding flow and the Explorer's smart-account bundle can fail or need a smart-account upgrade. This utility does the same job with plain MetaMask transactions, one confirmation each.
+
+```powershell
+pnpm ens:register
+```
+
+Open http://127.0.0.1:5199 in the browser where MetaMask is installed, click **Connect MetaMask**, then click **Run step N** until every step shows ✓. It:
+
+1. Deploys your PermissionedResolver and the `pactdemo.eth` UserRegistry through the ENSv2 VerifiableFactory.
+2. Commits, waits the 60 s commitment age, approves **exactly** the 1-year price (8 USDC; MockUSDC first, then Circle USDC), and registers `pactdemo.eth` with that resolver and subregistry.
+3. Creates the 6 agent subnames and sets `pact.role`, `pact.hedera` and `description` on each (one transaction per agent).
+
+About 17 transactions in all. Each one is simulated before MetaMask opens. The page only uses Sepolia (11155111), never asks for a key, and works with Smart Account turned off. It re-reads chain state every time it loads, so you can close it at any point and continue later. The commit secret is kept in this browser's localStorage, so finish the register step in the same browser within 24 hours of committing.
+
+Then run `pnpm gate ens` (section 4).
+
+### Manual route (ENS app)
 
 On https://app.ens.domains (wallet on Sepolia), register `pactdemo.eth`.
 If it is taken, pick another name and change **both** `ENS_PARENT_NAME` and `NEXT_PUBLIC_ENS_PARENT_NAME` in `.env`.

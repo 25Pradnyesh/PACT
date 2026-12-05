@@ -11,6 +11,7 @@
     "contracts:compile": "pnpm --filter @pact/contracts compile",
     "contracts:test": "pnpm --filter @pact/contracts test",
     "gate": "pnpm --filter @pact/agents gate",
+    "ens:register": "pnpm --filter @pact/agents ens:register",
     "scenario": "pnpm --filter @pact/agents scenario",
     "bridge": "node scripts/bridge-status.mjs"
   },

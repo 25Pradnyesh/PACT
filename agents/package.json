@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "gate": "tsx src/gates/index.ts",
+    "ens:register": "tsx src/ens-register/server.ts",
     "scenario": "tsx src/scenario.ts",
     "test": "vitest run --passWithNoTests",
     "typecheck": "tsc --noEmit",
@@ -20,6 +21,7 @@
   },
   "devDependencies": {
     "@types/node": "24.19.4",
+    "esbuild": "0.28.2",
     "tsx": "4.23.15",
     "typescript": "5.9.3",
     "vitest": "4.1.12"
