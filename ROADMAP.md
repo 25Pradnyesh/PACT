@@ -1,0 +1,93 @@
+# PACT Roadmap: every task, who does it, and why
+
+> **Status as of Sat 05-12, 06:50 IST:** we are **well ahead of schedule**. Everything that doesn't need your keys is built and tested.
+> The **next blocker is you**: Hedera keys in `.env` (task B1).
+>
+> **Deadline:** submit by **Sun 06-12, 18:30 IST**. The official deadline might be 19:30 IST; check your ETHGlobal dashboard.
+>
+> Legend: ✅ done · 🟡 in progress · ⬜ to do · 🔒 blocked on you
+> Owners: **CC** = Claude Code · **CX** = Codex · **GM** = Gemini (agy) · **YOU**
+
+New to any of these terms? Read [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md) first. It explains every concept in plain words.
+
+---
+
+## Phase A: Foundation ✅ (done Sat 05:15–06:50)
+
+| # | Task | Owner | What it does / why it matters |
+|---|---|---|---|
+| A1 | ✅ Repo + PRD + plan | CC | GitHub repo, the trimmed PRD and the time plan. One source of truth for every AI. |
+| A2 | ✅ AI bridge | CC | Claude drives Codex (`codex exec`) and Gemini (`agy -p`) from this PC. `AGENTS.md` says which folders each AI may touch, so they never overwrite each other. |
+| A3 | ✅ Monorepo scaffold | CC | One repo, 4 packages: `packages/core` (shared logic), `contracts` (Solidity), `agents` (bots that act), `apps/web` (website). pnpm links them. |
+| A4 | ✅ Shared types | CC | `packages/core/src/types.ts` defines what a Coalition, Quote and LedgerEntry look like. Every AI codes against the same shapes, so the parts fit together. |
+| A5 | ✅ HCS message schema | CC | `hcsSchema.ts` defines the exact JSON format of every evidence message posted to Hedera, and rejects malformed ones. |
+| A6 | ✅ `PactEscrow.sol` + 11 tests | CC | The smart contract that holds the money. It enforces the rules: who can deposit, when the underwriter gets paid, when buyers get compensated. Tests prove the success, breach and expiry paths. |
+| A7 | ✅ Economics + 36 tests | CX | Pure math: net savings, how to split costs fairly, the underwriter's fee and collateral, the 5 treasury guardrails. All in integers, so money is never rounded wrongly. |
+| A8 | ✅ 3-screen UI (mock data) | GM | Coalition Live, Agent Treasury and Sponsor Evidence pages, with every state (loading, error, breach…). Uses fake data until task C3. |
+| A9 | ✅ ENS + HCS readers + 13 tests | CX | Website helpers: `ens.ts` looks up an agent by its ENS name. `hcs.ts` reads the evidence messages from Hedera's public Mirror Node. |
+| A10 | ✅ Gates G1/G2/G3 | CC | "Can we actually do this?" scripts. **G2 already passed live**: SaucerSwap testnet sells 24 USDC for about 12.24 HBAR. G1 and G3 wait on your keys and names. |
+| A11 | ✅ Agents + scenario runner | CC | The bots: 3 buyers, an underwriter, a treasury and a simulated supplier. `pnpm scenario success\|breach\|expiry` runs a whole coalition on testnet and logs every step to HCS. |
+| A12 | 🟡 Code review of agents | CX | Codex reads the bot code looking for unit mistakes or bad SDK calls before we spend real testnet HBAR. |
+
+---
+
+## Phase B: Go live on testnet 🔒 (Sat 09:30–11:00)
+
+| # | Task | Owner | What it does / why it matters |
+|---|---|---|---|
+| B1 | 🔒 Fill `.env` | **YOU** | Copy `.env.example` → `.env`. Put in your Hedera testnet **operator** account ID + ECDSA private key (portal.hedera.com, then the faucet for ≥ 400 HBAR). The operator is the "bank" that funds every other agent. **Only you touch keys.** |
+| B2 | ⬜ `pnpm gate hedera` | CC | Creates 6 agent accounts (3 buyers, supplier, underwriter, treasury), funds them and creates the HCS topic. Saves IDs to `.env` automatically. |
+| B3 | ⬜ Deploy escrow | CC | `pnpm --filter @pact/contracts deploy:hedera` puts `PactEscrow` on Hedera testnet and saves its address. |
+| B4 | 🔒 Register ENS names | **YOU** (CC gives exact values) | On app.ens.domains (Sepolia): register a parent like `pactdemo.eth` (needs Sepolia ETH + testnet USDC under ENSv2). Create 6 subnames with text records `pact.role`, `pact.hedera`, `url`, `description`. **Required for the ENS prize**: names must really resolve, nothing hard-coded. |
+| B5 | ⬜ `pnpm gate ens` | CC | Checks every subname resolves with the right records. |
+| B6 | ⬜ First **success** run | CC | Real escrow, real SaucerSwap swap, real USDC payment, real HCS log. **This is the core demo.** |
+| B7 | ⬜ **Breach** run | CC | Supplier never delivers, so the underwriter's collateral is slashed to buyers. Proves "guaranteed execution". |
+| B8 | ⬜ **Expiry** run | CC | Only 2 of 3 buyers fund, so everyone is refunded. Proves nobody gets stuck. |
+
+---
+
+## Phase C: Website shows live data (Sat 11:00–22:00)
+
+| # | Task | Owner | What it does / why it matters |
+|---|---|---|---|
+| C1 | ⬜ Coalition "projector" | CX | A pure function that turns the list of HCS messages into a `Coalition` + ledger + evidence list. The website then needs only the HCS feed to draw every screen. Easy to test, no chain calls. |
+| C2 | ⬜ On-chain state reader | CX | `apps/web/lib/escrow.ts` reads `getCoalition(id)` from the contract, so the UI shows the true state even if HCS lags. |
+| C3 | ⬜ Swap mock → live | CC | Pages load live data when env vars are set, else fall back to mock with a visible "demo data" banner. |
+| C4 | ⬜ Coalition picker | GM | A dropdown of recent coalitions (from HCS), so judges can open the success, breach or expiry run. |
+| C5 | ⬜ UI polish | **YOU** + GM | Your strength: spacing, motion, mobile layout, copy. Make the savings number and guardrail ✓/✗ the stars of the page. |
+| C6 | ⬜ ENS live on the page | CC | Agent cards resolve ENS **in the browser** (ENS prize: "functional demo, no hard-coded values"). |
+
+## Phase D: Deploy (Sat 22:00 – Sun 11:00)
+
+| # | Task | Owner | What it does / why it matters |
+|---|---|---|---|
+| D1 | ⬜ Vercel project | **YOU** (2 clicks) + CC | Import the GitHub repo in Vercel, root `apps/web`. CC gives you the list of env vars to paste (all public, no keys). |
+| D2 | ⬜ Production deploy + incognito check | CC | Open the live URL in a private window on phone and desktop. Every link must work. |
+| D3 | ⬜ Fresh-run script + 3 rehearsals | CC | One command that runs all 3 scenarios in a row, so the video uses fresh data. |
+
+## Phase E: Submission (Sun 13:30–18:30, **code freeze 13:30**)
+
+| # | Task | Owner | What it does / why it matters |
+|---|---|---|---|
+| E1 | ⬜ README | ChatGPT drafts, CC fact-checks | **Hedera requirement:** explain the architecture, setup and the agent's decision logic. Include the contract address, topic ID and ENS names. |
+| E2 | ⬜ Architecture diagram | CC (archify skill) | One picture: buyers → coalition → escrow → treasury swap → supplier → HCS evidence. |
+| E3 | ⬜ Demo video, **2–4 min** | **YOU** (script from ChatGPT) | Problem (20 s) → live success run (90 s) → breach (30 s) → evidence screen (30 s) → close. ETHGlobal rejects videos under 2 or over 4 minutes. |
+| E4 | ⬜ ETHGlobal form | **YOU** + ChatGPT | Pick partner prizes: **Hedera** (Smartest DeFi Agent) + **ENS**. Paste the repo, live URL and video. |
+| E5 | ⬜ Final link check | **YOU** | Every link in the form opens in incognito. Submit by 18:30 IST. |
+
+## Stretch (only if Phase C is done early)
+
+| # | Task | Owner | Why |
+|---|---|---|---|
+| S1 | ⬜ "Run a coalition" button on the site | CC | Judges can trigger a run themselves. Big wow factor, but needs a server key: risky. |
+| S2 | ⬜ "Explain this coalition" (LLM) | CC | Plain-English summary of why the agents acted. Kept outside the money path. |
+
+---
+
+## How to check the other AIs are working
+
+```powershell
+pnpm bridge
+```
+
+This shows whether Codex or Gemini is running right now, plus the last lines of each one's latest log. Details are in [docs/HOW-IT-WORKS.md § Watching the AIs](docs/HOW-IT-WORKS.md#watching-the-ais).
