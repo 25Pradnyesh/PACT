@@ -74,10 +74,14 @@ Proposed ──3 deposits + collateral──▶ Ready ──treasury executes─
 | `deposit` | each buyer | Sends **exactly** its share |
 | `underwrite` | underwriter | Posts collateral, sets its fee (capped) |
 | `execute` | treasury | Takes the pooled money to go buy |
-| `commitDelivery` | supplier | Publishes a fingerprint (hash) of the goods |
+| `confirmSupplierPaid` | treasury | "I paid the supplier." Only after this can the underwriter be slashed for non-delivery |
+| `commitDelivery` | supplier (only after payment) | Publishes a fingerprint (hash) of the goods |
 | `confirmReceipt` | each buyer | "My copy has the same fingerprint." The 3rd one settles |
 | `claimBreach` | anyone, after deadline | Collateral + fee split among buyers |
 | `expire` | anyone, after funding deadline | Full refunds |
+| `abortExecution` | anyone, after delivery deadline, if the supplier was **never paid** | Collateral goes back to the underwriter (it insured the supplier, not the treasury) and the fee goes back to buyers. The treasury returns the pooled HBAR itself. |
+
+**Why that last rule?** A code review (by Codex) caught that without it, a failed swap would have let us slash an innocent underwriter. Rules like this are what make a protocol fair.
 
 **Why can anyone call `claimBreach`/`expire`?** So buyers are never stuck waiting on someone else. The contract checks the deadline itself.
 

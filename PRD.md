@@ -119,10 +119,12 @@ deposit(id)              payable  // each buyer, exact share
 underwrite(id, feeAmt)   payable  // underwriter, ≥ minCollateral
 execute(id)                       // treasury: all funded+underwritten → pooled HBAR → treasury
 commitDelivery(id, hash)          // supplier
+confirmSupplierPaid(id, ref)      // treasury: attests HTS payment; enables breach/delivery
 confirmReceipt(id, hash)          // each buyer, hash must match
 settle(id)                        // all receipts → collateral+fee → underwriter
 claimBreach(id)                   // after deliveryDeadline w/o all receipts → collateral → buyers pro rata
 expire(id)                        // after fundingDeadline if not fully funded/underwritten → refunds
+abortExecution(id)                // after deliveryDeadline if supplier never paid → collateral back, fee → buyers
 ```
 
 - **Events:** one per transition, each carrying `id` and a `correlationId`.

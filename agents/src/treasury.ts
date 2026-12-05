@@ -1,6 +1,6 @@
 import { Hbar, Status, StatusError, TokenAssociateTransaction, TokenId, TransferTransaction, ReceiptStatusError } from "@hashgraph/sdk";
 import { allocate, guardrails, type GuardrailResult, type SwapQuote, type TreasuryPolicy } from "@pact/core";
-import { encodeFunctionData, parseAbi, type Address } from "viem";
+import { encodeFunctionData, parseAbi, parseEventLogs, type Address } from "viem";
 import { publicClient, tinybarToWeibar, walletFor, weibarToTinybar } from "./lib/chain.js";
 import { need } from "./lib/env.js";
 import { roleClient } from "./lib/hedera.js";
@@ -34,18 +34,21 @@ export async function ensureUsdcAssociated(role: string): Promise<void> {
 
 export interface SwapPlan {
   quote: SwapQuote;
+  needTinybar: bigint; // raw HBAR needed at this quote (no headroom)
   spotUsdcPerHbar: bigint; // USDC micro per 1 HBAR
   swapCostUsdc: bigint; // pool fee + price impact, valued in USDC
 }
 
 /** Fresh live quote for buying exactly `usdcOut`, plus slippage vs spot. */
 export async function planSwap(usdcOut: bigint): Promise<SwapPlan> {
+  const fetchedAt = Date.now(); // age counts from when we started asking, not when the answer arrived
   const [needTinybar, spot] = await Promise.all([quoteHbarForUsdc(usdcOut), quoteHbarToUsdc(100_000_000n)]);
   const idealTinybar = (usdcOut * 100_000_000n) / spot; // at spot price (spot already includes pool fee)
   const impactBps = idealTinybar > 0n ? Number(((needTinybar - idealTinybar) * 10_000n) / idealTinybar) : 0;
   const amountIn = (needTinybar * 10_100n) / 10_000n; // +1% headroom, unused HBAR is refunded
   const swapCostUsdc = (usdcOut * POOL_FEE_BPS) / 10_000n + (usdcOut * BigInt(Math.max(impactBps, 0))) / 10_000n;
   return {
+    needTinybar,
     spotUsdcPerHbar: spot,
     swapCostUsdc,
     quote: {
@@ -55,7 +58,7 @@ export async function planSwap(usdcOut: bigint): Promise<SwapPlan> {
       amountOutUsdc: usdcOut,
       minAmountOutUsdc: usdcOut,
       expectedSlippageBps: Math.max(impactBps, 0),
-      fetchedAt: Date.now(),
+      fetchedAt,
     },
   };
 }
@@ -76,14 +79,30 @@ const exactOutputAbi = parseAbi([
   "function multicall(bytes[] data) payable returns (bytes[] results)",
 ]);
 
-/** Real SaucerSwap V2 swap: exact USDC out, capped HBAR in, unused HBAR refunded. Returns EVM tx hash. */
-export async function executeSwap(plan: SwapPlan): Promise<`0x${string}`> {
+const poolSwapEvent = parseAbi([
+  "event Swap(address indexed sender, address indexed recipient, int256 amount0, int256 amount1, uint160 sqrtPriceX96, uint128 liquidity, int24 tick)",
+]);
+
+export interface SwapResult {
+  hash: `0x${string}`;
+  amountInTinybar: bigint; // HBAR that actually entered the pool (Swap event) — excludes gas
+  amountOutUsdc: bigint;
+}
+
+/**
+ * Real SaucerSwap V2 swap: exact USDC out, HBAR in capped at min(plan headroom, funded cap),
+ * unused HBAR refunded by the router. Actual amounts come from the pool Swap event, not balance
+ * deltas (which would count gas as swap principal).
+ */
+export async function executeSwap(plan: SwapPlan, capTinybar: bigint, deadlineSec: bigint): Promise<SwapResult> {
+  if (BigInt(Math.floor(Date.now() / 1000)) >= deadlineSec) throw new Error("router deadline already passed");
+  if (Date.now() - plan.quote.fetchedAt > TREASURY_POLICY.maxQuoteAgeMs) throw new Error("quote went stale before submit");
+  const maxIn = plan.quote.amountInTinybar < capTinybar ? plan.quote.amountInTinybar : capTinybar;
   const wallet = walletFor("TREASURY");
-  const deadline = BigInt(Math.floor(Date.now() / 1000) + 180);
   const swap = encodeFunctionData({
     abi: exactOutputAbi,
     functionName: "exactOutput",
-    args: [{ path: pathOutReversed(), recipient: wallet.account.address, deadline, amountOut: plan.quote.amountOutUsdc, amountInMaximum: plan.quote.amountInTinybar }],
+    args: [{ path: pathOutReversed(), recipient: wallet.account.address, deadline: deadlineSec, amountOut: plan.quote.amountOutUsdc, amountInMaximum: maxIn }],
   });
   const refund = encodeFunctionData({ abi: exactOutputAbi, functionName: "refundETH" });
   const hash = await wallet.writeContract({
@@ -91,12 +110,18 @@ export async function executeSwap(plan: SwapPlan): Promise<`0x${string}`> {
     abi: exactOutputAbi,
     functionName: "multicall",
     args: [[swap, refund]],
-    value: tinybarToWeibar(plan.quote.amountInTinybar), // relay wants weibar
+    value: tinybarToWeibar(maxIn), // relay wants weibar
     gas: 1_500_000n,
   });
   const r = await publicClient.waitForTransactionReceipt({ hash, timeout: 90_000 });
   if (r.status !== "success") throw new Error(`swap reverted: ${hash}`);
-  return hash;
+
+  const ev = parseEventLogs({ abi: poolSwapEvent, logs: r.logs, eventName: "Swap" })[0];
+  if (!ev) return { hash, amountInTinybar: maxIn, amountOutUsdc: plan.quote.amountOutUsdc }; // conservative fallback
+  const { amount0, amount1 } = ev.args;
+  const amountInTinybar = amount0 > 0n ? amount0 : amount1; // positive = into pool (WHBAR, 8 dec)
+  const amountOutUsdc = amount0 < 0n ? -amount0 : -amount1;
+  return { hash, amountInTinybar, amountOutUsdc };
 }
 
 /** Pay the supplier in USDC (HTS transfer, treasury signs). Returns Hedera tx id. */
