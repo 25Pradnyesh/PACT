@@ -7,5 +7,5 @@
     "verbatimModuleSyntax": false,
     "types": ["node"]
   },
-  "include": ["hardhat.config.ts", "test", "scripts"]
+  "include": ["hardhat.config.ts", "test", "scripts", "artifacts/**/*.d.ts"]
 }
