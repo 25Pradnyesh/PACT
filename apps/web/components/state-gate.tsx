@@ -62,7 +62,7 @@ export function StateGate({ loadState, coalitionState, children }: StateGateProp
     return (
       <div
         role="alert"
-        className="flex items-start gap-3 rounded-[6px] border border-seal border-l-4 bg-surface p-4 text-ink"
+        className="flex items-start gap-3 rounded-[6px] border border-seal bg-seal/5 p-4 text-ink"
       >
         <XCircle className="mt-0.5 size-5 shrink-0 text-seal" aria-hidden="true" />
         <div className="space-y-1">
@@ -80,7 +80,7 @@ export function StateGate({ loadState, coalitionState, children }: StateGateProp
       {loadState.status === "waiting-chain" && (
         <div
           role="status"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-[6px] border border-ink border-l-4 bg-surface px-4 py-3 text-ink"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-[6px] border border-ink bg-surface px-4 py-3 text-ink"
         >
           <div className="flex items-center gap-2.5">
             <Loader2 className="size-4 shrink-0 animate-spin text-ink" aria-hidden="true" />
@@ -104,7 +104,7 @@ export function StateGate({ loadState, coalitionState, children }: StateGateProp
       {coalitionState === CoalitionState.Breached && (
         <div
           role="alert"
-          className="flex items-start gap-3 rounded-[6px] border border-seal border-l-4 bg-surface px-4 py-3 text-ink"
+          className="flex items-start gap-3 rounded-[6px] border border-seal bg-seal/5 px-4 py-3 text-ink"
         >
           <ShieldAlert className="mt-0.5 size-5 shrink-0 text-seal" aria-hidden="true" />
           <div className="space-y-0.5">
@@ -122,7 +122,7 @@ export function StateGate({ loadState, coalitionState, children }: StateGateProp
       {coalitionState === CoalitionState.Expired && (
         <div
           role="status"
-          className="flex items-start gap-3 rounded-[6px] border border-engrave border-l-4 border-l-ink bg-surface px-4 py-3 text-ink"
+          className="flex items-start gap-3 rounded-[6px] border border-engrave bg-surface px-4 py-3 text-ink"
         >
           <Clock className="mt-0.5 size-5 shrink-0 text-ink" aria-hidden="true" />
           <div className="space-y-0.5">
@@ -147,7 +147,7 @@ export function GuardrailRejectedBanner({ failures }: { failures: string[] }) {
   return (
     <div
       role="alert"
-      className="flex items-start gap-3 rounded-[6px] border border-seal border-l-4 bg-surface px-4 py-3 text-ink"
+      className="flex items-start gap-3 rounded-[6px] border border-seal bg-seal/5 px-4 py-3 text-ink"
     >
       <AlertTriangle className="mt-0.5 size-5 shrink-0 text-seal" aria-hidden="true" />
       <div className="space-y-0.5">

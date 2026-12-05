@@ -1,4 +1,4 @@
-import type { AgentIdentity, Coalition } from "@pact/core";
+import { CoalitionState, type AgentIdentity, type Coalition } from "@pact/core";
 import { GuillocheBorder } from "@/components/guilloche";
 import { CoalitionSeal } from "@/components/seal";
 import { formatHbar, formatUsdc, truncateHex } from "@/lib/format";
@@ -12,9 +12,19 @@ export function PactCertificate({ coalition, agents }: PactCertificateProps) {
   const agentByEns = new Map(agents.map((a) => [a.ensName, a]));
   const economics = coalition.economics;
 
-  const netSavingsText = economics
-    ? `Saved ${formatUsdc(economics.netSavingsUsdc)}`
-    : "Savings pending";
+  // The headline states what actually happened: savings are only "saved" once settled.
+  const headline = (() => {
+    switch (coalition.state) {
+      case CoalitionState.Settled:
+        return { text: economics ? `Saved ${formatUsdc(economics.netSavingsUsdc)}` : "Settled", tone: "text-brass-ink" };
+      case CoalitionState.Breached:
+        return { text: `Buyers compensated ${formatHbar(coalition.collateralTinybar, 2)}`, tone: "text-seal" };
+      case CoalitionState.Expired:
+        return { text: "Refunded in full", tone: "text-ink-muted" };
+      default:
+        return { text: economics ? `Projected saving ${formatUsdc(economics.netSavingsUsdc)}` : "Savings pending", tone: "text-ink" };
+    }
+  })();
 
   const comparisonText = economics
     ? `${formatUsdc(economics.baselineTotalUsdc)} bought alone, ${formatUsdc(economics.coalitionCostUsdc)} together`
@@ -56,10 +66,10 @@ export function PactCertificate({ coalition, agents }: PactCertificateProps) {
               </h2>
             </div>
 
-            {/* Big serif net savings figure in brass */}
+            {/* Big serif outcome figure; brass only for a settled saving */}
             <div className="border-y border-engrave/50 py-4">
-              <p className="font-serif text-[44px] font-semibold leading-[1.08] tracking-tight text-brass tabular-nums">
-                {netSavingsText}
+              <p className={`font-serif text-[44px] font-semibold leading-[1.08] tracking-tight tabular-nums ${headline.tone}`}>
+                {headline.text}
               </p>
               <p className="mt-1.5 text-[14px] text-ink-muted tabular-nums">
                 {comparisonText}
@@ -99,10 +109,11 @@ export function PactCertificate({ coalition, agents }: PactCertificateProps) {
               <span className="font-serif font-medium">
                 {coalition.underwriter.ensName}
               </span>{" "}
-              — collateral{" "}
+              with{" "}
               <span className="font-semibold tabular-nums">
                 {formatHbar(coalition.collateralTinybar, 2)}
-              </span>
+              </span>{" "}
+              collateral
             </p>
           </div>
         </div>
