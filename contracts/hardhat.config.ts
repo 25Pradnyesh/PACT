@@ -1,3 +1,5 @@
+import { config as loadEnv } from "dotenv";
+loadEnv({ path: "../.env", quiet: true });
 import hardhatToolboxViemPlugin from "@nomicfoundation/hardhat-toolbox-viem";
 import { configVariable, defineConfig } from "hardhat/config";
 
