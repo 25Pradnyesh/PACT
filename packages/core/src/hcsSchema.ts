@@ -90,7 +90,7 @@ export const hcsMessageSchema = z.discriminatedUnion("type", [
       expectedOutUsdc: zBigint,
       slippageBps: z.number(),
       quoteAgeMs: z.number(),
-      failures: z.array(z.enum(["slippage", "quoteAge", "minSavings", "reserve", "amountLimit"])),
+      failures: z.array(z.enum(["slippage", "quoteAge", "minSavings", "reserve", "amountLimit", "fundedCap"])),
     }),
   ),
   msg("SWAP_RESULT", z.object({ amountInTinybar: zBigint, amountOutUsdc: zBigint, txId: zTx })),

@@ -70,7 +70,7 @@ describe("fetchTopicMessages", () => {
     });
   });
 
-  it("counts invalid rows toward the 1000-row cap", async () => {
+  it("counts invalid rows toward the 10,000-row cap", async () => {
     let offset = 0;
     mockFetch.mockImplementation(async () => {
       const messages = Array.from({ length: 100 }, (_, index) =>
@@ -83,9 +83,9 @@ describe("fetchTopicMessages", () => {
     const messages = await fetchTopicMessages(topicId);
 
     expect(requestUrl(0).searchParams.has("sequencenumber")).toBe(false);
-    expect(messages).toHaveLength(990);
-    expect(messages.at(-1)?.sequenceNumber).toBe(1000);
-    expect(mockFetch).toHaveBeenCalledTimes(10);
+    expect(messages).toHaveLength(9900);
+    expect(messages.at(-1)?.sequenceNumber).toBe(10_000);
+    expect(mockFetch).toHaveBeenCalledTimes(100);
   });
 
   it("drops messages not paid for by the trusted payer", async () => {

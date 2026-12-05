@@ -24,6 +24,7 @@ import {
   refundLeftover,
   treasuryBalanceTinybar,
 } from "./treasury.js";
+import { SS } from "./lib/saucerswap.js";
 
 type Scenario = "success" | "breach" | "expiry";
 const ALL: Scenario[] = ["success", "breach", "expiry"];
@@ -65,11 +66,14 @@ async function main(scenario: Scenario) {
   const base = (actor: string, origin: "real" | "simulated" = "real") => ({ coalitionId, correlationId: runId, actor, origin });
   console.log(`\n▶ PACT scenario "${scenario}"  coalition ${coalitionId}\n  escrow ${escrowAddress()}  topic ${log.topicId}\n`);
 
+  let fundingDeadline: bigint | undefined; // set once the escrow is being created
+  let executed = false;
+  let paidIn = 0n;
   try {
     // 1 ── discovery via ENS
     console.log("1. Discover agents (ENS, Sepolia)");
     const agents = await resolveAll();
-    await Promise.all([ensureUsdcAssociated("TREASURY"), ensureUsdcAssociated("SUPPLIER")]);
+    await Promise.all(["TREASURY", "SUPPLIER", ...BUYER_ENVS].map(ensureUsdcAssociated)); // buyers too, for a USDC refund if paying the supplier fails
 
     // 2 ── intents + individual executable baselines
     console.log("2. Intents and baseline quotes");
@@ -146,7 +150,7 @@ async function main(scenario: Scenario) {
     const weights = baselines.map((b) => b.priceUsdc);
     const sharesTinybar = allocate(totalTinybar, weights);
     const now = await chainNow();
-    const fundingDeadline = now + DEADLINES[scenario].funding;
+    fundingDeadline = now + DEADLINES[scenario].funding;
     const deliveryDeadline = now + DEADLINES[scenario].delivery;
     const createHash = await confirm(
       await escrowAs("HEDERA_OPERATOR").write.createCoalition([
@@ -172,11 +176,13 @@ async function main(scenario: Scenario) {
     for (const e of depositors) {
       const i = BUYER_ENVS.indexOf(e);
       const h = await confirm(await escrowAs(e).write.deposit([coalitionId], { value: tinybarToWeibar(sharesTinybar[i]!) }));
+      paidIn += sharesTinybar[i]!;
       await log.publish({ ...base(agents[e].ensName), type: "DEPOSIT", data: { amountTinybar: sharesTinybar[i]!.toString(), txId: h } });
       console.log(`  💰 ${agents[e].ensName} deposited ${hbar(sharesTinybar[i]!)}`);
     }
     if (scenario === "expiry") console.log(`  ✗ ${agents.BUYER_C.ensName} does not fund (scenario)`);
     const uwHash = await confirm(await escrowAs("UNDERWRITER").write.underwrite([coalitionId, offer.feeTinybar], { value: tinybarToWeibar(offer.collateralTinybar) }));
+    paidIn += offer.collateralTinybar;
     await log.publish({ ...base(UNDERWRITER_ENS), type: "UNDERWRITE", data: { collateralTinybar: offer.collateralTinybar.toString(), feeTinybar: offer.feeTinybar.toString(), txId: uwHash } });
     console.log(`  🛡 underwriter collateral ${hbar(offer.collateralTinybar)}, fee ${hbar(offer.feeTinybar)}`);
 
@@ -203,7 +209,7 @@ async function main(scenario: Scenario) {
       const balance = (await treasuryBalanceTinybar()) + (stage === "pre-execute" ? pooled : 0n);
       const g = checkGuardrails(p, econ.netSavingsUsdc, balance);
       const fitsCap = p.needTinybar <= pooled; // raw need vs funded cap (headroom is capped below)
-      const failures = fitsCap ? g.failures : [...g.failures, "amountLimit" as const];
+      const failures = fitsCap ? g.failures : [...g.failures, "fundedCap" as const];
       console.log(`  [${stage}]`);
       for (const c of g.checks) console.log(`   ${c.ok ? "✓" : "✗"} ${c.name}: ${c.detail}`);
       if (!fitsCap) console.log(`   ✗ funded cap: need ${hbar(p.needTinybar)} > pooled ${hbar(pooled)}`);
@@ -262,6 +268,7 @@ async function main(scenario: Scenario) {
       throw new Error(`execution aborted: ${why} (buyers refunded, collateral returned)`);
     };
 
+    executed = true; // from here a failure is handled by abortAfterExecute, not expire
     await confirm(await escrowAs("TREASURY").write.execute([coalitionId]));
 
     // Final re-quote right before submitting, so the 30 s quote-age rule holds at execution time.
@@ -279,7 +286,21 @@ async function main(scenario: Scenario) {
     console.log(`  🔁 swapped ${hbar(swap.amountInTinybar)} → ${usdc(swap.amountOutUsdc)}  ${swap.hash}`);
     const fresh = { economics: last.econ };
 
-    const payTx = await paySupplierUsdc(cq.priceUsdc);
+    let payTx: string;
+    try {
+      payTx = await paySupplierUsdc(cq.priceUsdc);
+    } catch (e) {
+      const why = `supplier payment failed: ${(e as Error).message.slice(0, 120)}`;
+      console.log(`  ⚠ ${why} — returning the USDC and unused HBAR to buyers, then abortExecution after deadline`);
+      const usdcTx = await refundLeftover(swap.amountOutUsdc, buyerIds, weights, SS.usdc.id);
+      const leftover = pooled - swap.amountInTinybar;
+      await refundLeftover(leftover, buyerIds, weights);
+      await waitUntilChainTime(deliveryDeadline, "delivery deadline");
+      const h = await confirm(await escrowAs("HEDERA_OPERATOR").write.abortExecution([coalitionId]));
+      await log.publish({ ...base(TREASURY_ENS), type: "EXPIRED", data: { refundedTinybar: leftover.toString(), txId: usdcTx ?? h } });
+      await log.publish({ ...base("orchestrator.pactdemo.eth"), type: "DISSOLVED", data: {} });
+      throw new Error(`execution aborted: ${why} (buyers got ${usdc(swap.amountOutUsdc)} + unused HBAR, collateral returned)`);
+    }
     await confirm(await escrowAs("TREASURY").write.confirmSupplierPaid([coalitionId, keccak256(toHex(payTx))]));
     await log.publish({ ...base(TREASURY_ENS), type: "SUPPLIER_PAID", data: { amountUsdc: cq.priceUsdc.toString(), txId: payTx } });
     const leftover = pooled - swap.amountInTinybar;
@@ -313,6 +334,20 @@ async function main(scenario: Scenario) {
     await log.publish({ ...base("orchestrator.pactdemo.eth"), type: "SETTLED", data: { txId: null } });
     await log.publish({ ...base("orchestrator.pactdemo.eth"), type: "DISSOLVED", data: {} });
     console.log(`\n✅ success: delivered, settled, underwriter repaid, net savings ${usdc(fresh.economics.netSavingsUsdc)}`);
+  } catch (e) {
+    // Escrow exists but execute() never ran: expire it after the funding deadline so deposits and collateral come back.
+    if (fundingDeadline !== undefined && !executed) {
+      console.log(`  ⚠ ${(e as Error).message.slice(0, 120)} — expiring the escrow after the funding deadline`);
+      try {
+        await waitUntilChainTime(fundingDeadline, "funding deadline");
+        const h = await confirm(await escrowAs("HEDERA_OPERATOR").write.expire([coalitionId]));
+        await log.publish({ ...base("orchestrator.pactdemo.eth"), type: "EXPIRED", data: { refundedTinybar: paidIn.toString(), txId: h } });
+        await log.publish({ ...base("orchestrator.pactdemo.eth"), type: "DISSOLVED", data: {} });
+      } catch (e2) {
+        console.error(`  ✗ expire failed too, anyone can call expire(${coalitionId}) later: ${(e2 as Error).message.slice(0, 120)}`);
+      }
+    }
+    throw e;
   } finally {
     log.close();
   }

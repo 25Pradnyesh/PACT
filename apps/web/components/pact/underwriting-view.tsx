@@ -1,6 +1,6 @@
 "use client";
 
-import type { GuardrailName } from "@pact/core";
+import type { SwapFailure } from "@pact/core";
 import { DataSourceBanner } from "@/components/data-source-banner";
 import { PageHeader } from "@/components/pact/page-header";
 import { ActionLink, GhostLink, Panel, PanelTitle, Pill, Row, TextLink } from "@/components/pact/ui";
@@ -8,12 +8,13 @@ import { formatHbar, formatUsdc, truncateHex } from "@/lib/format";
 import { shortId } from "@/lib/pact-data";
 import { usePactData, type PactData } from "@/lib/use-pact-data";
 
-const GUARDRAIL_LABELS: Record<GuardrailName, string> = {
+const GUARDRAIL_LABELS: Record<SwapFailure, string> = {
   slippage: "Price impact",
   quoteAge: "Quote age",
   minSavings: "Savings kept",
   reserve: "Gas reserve",
   amountLimit: "Swap size",
+  fundedCap: "Fits pooled funds",
 };
 
 const deadlineFormat = new Intl.DateTimeFormat("en-GB", {

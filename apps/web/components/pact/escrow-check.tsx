@@ -12,8 +12,8 @@ import { PUBLIC_ENV } from "@/lib/public-env";
 type Status = { kind: "loading" } | { kind: "ok"; snap: EscrowSnapshot } | { kind: "error"; message: string };
 
 /** Reads the coalition straight from PactEscrow, so the page does not rely on the HCS log alone. */
-export function EscrowCheck({ coalitionId, hcsState }: { coalitionId: string; hcsState: CoalitionState }) {
-  const escrow = PUBLIC_ENV.escrowAddress as `0x${string}` | undefined;
+export function EscrowCheck({ escrow: own, coalitionId, hcsState }: { escrow?: string; coalitionId: string; hcsState: CoalitionState }) {
+  const escrow = (own ?? PUBLIC_ENV.escrowAddress) as `0x${string}` | undefined;
   const [status, setStatus] = useState<Status>({ kind: "loading" });
 
   useEffect(() => {

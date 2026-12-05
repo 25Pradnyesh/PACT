@@ -6,7 +6,8 @@ const mirrorBase = (
 const hashscanBase = "https://hashscan.io/testnet";
 // The topic has no submit key, so anyone can post to it: only trust messages the operator paid for.
 const operatorId = process.env.NEXT_PUBLIC_HEDERA_OPERATOR_ID || undefined;
-const maxMessages = 1000;
+// shortcut: reads oldest-first and stops at 10k rows (~100 mirror pages); past that, read newest-first instead.
+const maxMessages = 10_000;
 const maxPageSize = 100;
 const textDecoder = new TextDecoder("utf-8", { fatal: true });
 

@@ -140,6 +140,8 @@ export interface TreasuryPolicy {
 }
 
 export type GuardrailName = "slippage" | "quoteAge" | "minSavings" | "reserve" | "amountLimit";
+/** A guardrail, or the scenario's extra check that the swap fits the pooled (funded) HBAR. */
+export type SwapFailure = GuardrailName | "fundedCap";
 
 export interface GuardrailContext {
   quote: SwapQuote;
@@ -150,7 +152,7 @@ export interface GuardrailContext {
 }
 
 export interface GuardrailCheck {
-  name: GuardrailName;
+  name: SwapFailure;
   ok: boolean;
   detail: string; // human-readable, e.g. "slippage 42bps ≤ 100bps"
 }
@@ -158,7 +160,7 @@ export interface GuardrailCheck {
 export interface GuardrailResult {
   ok: boolean;
   checks: GuardrailCheck[]; // always all 5, fixed order
-  failures: GuardrailName[];
+  failures: SwapFailure[];
 }
 
 // ───────────────────────── coalition (mirrors PactEscrow.sol) ─────────────────────────

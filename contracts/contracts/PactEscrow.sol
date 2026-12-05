@@ -23,6 +23,7 @@ contract PactEscrow is ReentrancyGuard {
     }
 
     uint8 internal constant N = 3;
+    uint8 internal constant MAJORITY = 2;
 
     struct Coalition {
         State state;
@@ -59,6 +60,8 @@ contract PactEscrow is ReentrancyGuard {
     }
 
     mapping(bytes32 => Coalition) internal _coalitions;
+    /// @notice Payouts an address refused (e.g. a contract without receive); claim with withdraw().
+    mapping(address => uint256) public owed;
 
     // ── events ──────────────────────────────────────────────────────────
     event CoalitionCreated(bytes32 indexed id, address indexed orchestrator, uint256 totalShares);
@@ -73,6 +76,7 @@ contract PactEscrow is ReentrancyGuard {
     event Breached(bytes32 indexed id, uint256 slashed);
     event Expired(bytes32 indexed id, uint256 refunded);
     event ExecutionAborted(bytes32 indexed id, uint256 collateralReturned, uint256 feeRefunded);
+    event PaymentDeferred(address indexed to, uint256 amount);
 
     // ── errors ──────────────────────────────────────────────────────────
     error AlreadyExists();
@@ -202,20 +206,21 @@ contract PactEscrow is ReentrancyGuard {
         c.receiptCount++;
         emit ReceiptConfirmed(id, msg.sender);
 
-        if (c.receiptCount == N) {
-            uint256 payout = c.collateral + c.fee;
-            c.state = State.Settled;
-            emit Settled(id, c.underwriter, payout);
-            _send(c.underwriter, payout);
-        }
+        if (c.receiptCount == N) _settle(id, c);
     }
 
     /// @notice After the delivery deadline without all receipts: collateral + fee go to buyers pro rata.
+    ///         If a majority (2 of 3) already confirmed the committed hash, the delivery counts and the
+    ///         underwriter is paid instead, so one silent buyer cannot slash it.
     function claimBreach(bytes32 id) external nonReentrant {
         Coalition storage c = _coalitions[id];
         if (c.state != State.Executing && c.state != State.Delivered) revert WrongState(State.Executing, c.state);
         if (!c.supplierPaid) revert WrongState(State.Executing, c.state); // unpaid supplier ⇒ abortExecution, not breach
         if (block.timestamp <= c.deliveryDeadline) revert DeadlineNotPassed();
+        if (c.state == State.Delivered && c.receiptCount >= MAJORITY) {
+            _settle(id, c);
+            return;
+        }
 
         uint256 pot = c.collateral + c.fee;
         uint256[3] memory parts = _proRata(id, pot);
@@ -257,7 +262,23 @@ contract PactEscrow is ReentrancyGuard {
         if (collateral > 0) _send(c.underwriter, collateral);
     }
 
+    /// @notice Claim payouts that were deferred because the push transfer failed.
+    function withdraw() external nonReentrant {
+        uint256 amount = owed[msg.sender];
+        if (amount == 0) revert WrongAmount();
+        owed[msg.sender] = 0;
+        (bool ok, ) = payable(msg.sender).call{value: amount}("");
+        if (!ok) revert TransferFailed();
+    }
+
     // ── internals ───────────────────────────────────────────────────────
+    function _settle(bytes32 id, Coalition storage c) internal {
+        uint256 payout = c.collateral + c.fee;
+        c.state = State.Settled;
+        emit Settled(id, c.underwriter, payout);
+        _send(c.underwriter, payout);
+    }
+
     function _requireState(bytes32 id, State s) internal view returns (Coalition storage c) {
         c = _coalitions[id];
         if (c.state != s) revert WrongState(s, c.state);
@@ -293,7 +314,11 @@ contract PactEscrow is ReentrancyGuard {
 
     function _send(address to, uint256 amount) internal {
         if (amount == 0) return;
+        // A refusing recipient must not block everyone else's payout: credit it for withdraw() instead.
         (bool ok, ) = payable(to).call{value: amount}("");
-        if (!ok) revert TransferFailed();
+        if (!ok) {
+            owed[to] += amount;
+            emit PaymentDeferred(to, amount);
+        }
     }
 }

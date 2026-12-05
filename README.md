@@ -9,7 +9,8 @@ PACT lets three buyer agents form a temporary group to buy market-data API credi
 | Evidence | Public value | HashScan |
 | --- | --- | --- |
 | HCS evidence topic | `0.0.11737968` | [Topic](https://hashscan.io/testnet/topic/0.0.11737968) |
-| PactEscrow | `0x0d9270749760991ebeb04ee6fedaa25353a6fc40` | [Contract](https://hashscan.io/testnet/contract/0x0d9270749760991ebeb04ee6fedaa25353a6fc40) |
+| PactEscrow v2 (current) | `0x3a2450c1f37f688e3160ef1399c551f4af44e3a8` | [Contract](https://hashscan.io/testnet/contract/0x3a2450c1f37f688e3160ef1399c551f4af44e3a8) |
+| PactEscrow v1 (reference runs below) | `0x0d9270749760991ebeb04ee6fedaa25353a6fc40` | [Contract](https://hashscan.io/testnet/contract/0x0d9270749760991ebeb04ee6fedaa25353a6fc40) |
 | buyer-a | `0.0.11737962` | [Account](https://hashscan.io/testnet/account/0.0.11737962) |
 | buyer-b | `0.0.11737963` | [Account](https://hashscan.io/testnet/account/0.0.11737963) |
 | buyer-c | `0.0.11737964` | [Account](https://hashscan.io/testnet/account/0.0.11737964) |
@@ -20,7 +21,7 @@ PACT lets three buyer agents form a temporary group to buy market-data API credi
 | Breach coalition | `0x5649c6e4778a8253348d22186d79d0dc9dbdf07b2e1f58716a13e894eb5e8533` | [HCS #26–#48](https://hashscan.io/testnet/topic/0.0.11737968) |
 | Expiry coalition | `0xae46018a479c19b740ddb5f721546b0df2661d69bc49bc02cdea7fab13ca7b18` | [HCS #49–#62](https://hashscan.io/testnet/topic/0.0.11737968) |
 
-Later runs with `pnpm scenario all` append more coalitions to the same topic.
+Later runs with `pnpm scenario all` append more coalitions to the same topic. Each coalition records the escrow it was created in, so the site checks v1 runs against v1.
 
 Live demo: https://pact-rose-two.vercel.app
 
@@ -43,7 +44,8 @@ The operator runs the agents locally. Each agent signs its own transactions. The
 Proposed -- deposits + collateral --> Ready -- treasury executes --> Executing
   Proposed or Ready -- funding deadline passes before execution --> Expired
   Executing -- supplier paid + delivery hash --> Delivered -- 3 receipts --> Settled
-  Executing or Delivered -- paid + delivery deadline passes without 3 receipts --> Breached
+  Executing or Delivered -- paid + delivery deadline passes, fewer than 2 receipts --> Breached
+  Delivered -- 2 receipts + delivery deadline passes --> Settled
 ```
 
 ## How the agents decide
@@ -76,7 +78,7 @@ HCS records each available model proposal as `AI_PROPOSAL`, with the decision, p
 
 **Success.** After the treasury attests to payment, only the designated supplier can commit the delivery hash. Each buyer can confirm one matching receipt before the delivery deadline. The third receipt sets the state to `Settled` and pays the underwriter its collateral plus the fee.
 
-**Breach.** In the reference run the supplier is paid and never delivers. Once the delivery deadline passes without all three receipts, anyone can call `claimBreach` if the treasury has attested to payment. The escrow becomes `Breached` and pays the underwriter's collateral plus the fee to buyers pro rata by their escrow shares.
+**Breach.** In the reference run the supplier is paid and never delivers. Once the delivery deadline passes, anyone can call `claimBreach` if the treasury has attested to payment. If the supplier delivered and at least two of three buyers confirmed, the call settles in the underwriter's favour instead, so one silent buyer cannot slash the underwriter. The escrow becomes `Breached` and pays the underwriter's collateral plus the fee to buyers pro rata by their escrow shares.
 
 **Expiry.** In the reference run only two buyers fund. After the funding deadline, anyone can call `expire` on a coalition still in `Proposed` or `Ready`. The escrow becomes `Expired` and refunds everyone who put funds in. Buyers get back their full deposits and the underwriter gets back its collateral.
 
@@ -139,7 +141,7 @@ pnpm -r test
 - The contract requires exactly three buyers per coalition.
 - Free-tier Gemini rate limits can lead to a rules-only decision.
 - Only the operator CLI can start a run. The browser is read-only.
-- A buyer who withholds a receipt can trigger breach after the delivery deadline.
+- If a payout transfer fails (for example a recipient contract refuses HBAR), the escrow credits the amount and the recipient calls `withdraw()`.
 
 ## Links
 
