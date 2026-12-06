@@ -24,6 +24,7 @@ function outcomeOf(state: CoalitionState): { label: string; tone: PillTone } {
 }
 
 const cost = (c: CoalitionSummary) => (c.allInUsdc === null ? "Not recorded" : formatUsdc(c.allInUsdc));
+const savings = (c: CoalitionSummary) => (c.netSavingsUsdc === null ? "Not recorded" : formatUsdc(c.netSavingsUsdc));
 const runHref = (c: CoalitionSummary) => `/coalition?id=${c.id}`; // full id, so the page reads ?id on mount
 const FOCUS = "outline-none focus-visible:ring-2 focus-visible:ring-ink";
 const BTN = cn("inline-flex min-h-11 items-center rounded-lg border border-engrave px-4 text-[14px] font-medium text-ink hover:bg-secondary", FOCUS);
@@ -73,7 +74,7 @@ function MarketBody({ data }: { data: PactRecord }) {
               </div>
               <div>
                 <dt className="text-[12px] text-ink-muted">Net savings</dt>
-                <dd className="font-heading text-[22px] leading-tight tabular-nums text-note">{latest.netSavingsUsdc === null ? "Not recorded" : formatUsdc(latest.netSavingsUsdc)}</dd>
+                <dd className="font-heading text-[22px] leading-tight tabular-nums text-note">{savings(latest)}</dd>
               </div>
             </dl>
             <Link href={runHref(latest)} className={BTN}>
@@ -111,8 +112,32 @@ function MarketBody({ data }: { data: PactRecord }) {
             </button>
           </Panel>
         ) : (
-          <Panel className="overflow-x-auto p-2">
-            <table className="w-full min-w-[720px] text-left text-[13px]">
+          <Panel className="p-2 sm:overflow-x-auto">
+            <ul role="list" aria-label="Recorded runs, most recent first" className="divide-y divide-engrave/70 sm:hidden">
+              {rows.map((c) => {
+                const o = outcomeOf(c.state);
+                return (
+                  <li key={c.id} className="px-3 py-4 text-sm">
+                    <Pill tone={o.tone}>{o.label}</Pill>
+                    <p className="mt-2 text-ink-muted">{when.format(c.startedAt)}</p>
+                    <dl className="my-3 flex flex-wrap gap-x-6 gap-y-2">
+                      <div>
+                        <dt className="text-xs text-ink-muted">All-in cost</dt>
+                        <dd className="tabular-nums text-ink">{cost(c)}</dd>
+                      </div>
+                      <div>
+                        <dt className="text-xs text-ink-muted">Net savings</dt>
+                        <dd className="tabular-nums text-note">{savings(c)}</dd>
+                      </div>
+                    </dl>
+                    <Link href={runHref(c)} className={BTN}>
+                      View run<span className="sr-only"> {shortId(c.id)}</span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+            <table className="hidden w-full min-w-[720px] text-left text-[13px] sm:table">
               <caption className="sr-only">Recorded runs, most recent first</caption>
               <thead className="text-ink-muted">
                 <tr className="border-b border-engrave">
