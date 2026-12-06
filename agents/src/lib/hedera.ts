@@ -1,20 +1,20 @@
 import { AccountId, Client, PrivateKey } from "@hashgraph/sdk";
 import { getAddress } from "viem";
-import { need, opt } from "./env.js";
+import { need, needKey, opt } from "./env.js";
 
 const MIRROR = (opt("HEDERA_MIRROR_URL") ?? "https://testnet.mirrornode.hedera.com/api/v1").replace(/\/+$/, "");
 
 /** Operator client for Hedera testnet (ECDSA key). */
 export function operatorClient(): Client {
   const id = AccountId.fromString(need("HEDERA_OPERATOR_ID"));
-  const key = PrivateKey.fromStringECDSA(need("HEDERA_OPERATOR_KEY"));
+  const key = PrivateKey.fromStringECDSA(needKey("HEDERA_OPERATOR_KEY"));
   return Client.forTestnet().setOperator(id, key);
 }
 
 /** Client that pays + signs as a role account (ECDSA). */
 export function roleClient(role: string): Client {
   const id = AccountId.fromString(need(`${role}_ID`));
-  const key = PrivateKey.fromStringECDSA(need(`${role}_KEY`));
+  const key = PrivateKey.fromStringECDSA(needKey(`${role}_KEY`));
   return Client.forTestnet().setOperator(id, key);
 }
 

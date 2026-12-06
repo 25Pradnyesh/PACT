@@ -1,6 +1,6 @@
 import { createPublicClient, createWalletClient, defineChain, http, type Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
-import { need, opt } from "./env.js";
+import { needKey, opt } from "./env.js";
 import type { RoleEnv } from "./roles.js";
 
 /** Hedera testnet EVM (via Hashio JSON-RPC relay). */
@@ -23,8 +23,7 @@ export const weibarToTinybar = (w: bigint) => w / WEIBAR_PER_TINYBAR;
 export const publicClient = createPublicClient({ chain: hederaTestnet, transport: http() });
 
 export function walletFor(role: RoleEnv | "HEDERA_OPERATOR") {
-  const key = need(`${role}_KEY`) as Hex;
-  const account = privateKeyToAccount(key.startsWith("0x") ? key : (`0x${key}` as Hex));
+  const account = privateKeyToAccount(needKey(`${role}_KEY`));
   return createWalletClient({ account, chain: hederaTestnet, transport: http() });
 }
 
