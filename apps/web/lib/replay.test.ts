@@ -121,3 +121,12 @@ describe("receipt", () => {
     expect(json.network).toBe("hedera-testnet");
   });
 });
+
+describe("actor names", () => {
+  it("names agents by ENS label and web buyers by a short wallet address", async () => {
+    const { nice } = await import("./replay");
+    expect(nice("buyer-b.pactdemo.eth")).toBe("Buyer B");
+    expect(nice("treasury.pactdemo.eth")).toBe("Treasury");
+    expect(nice("0x1234567890abcdef1234567890abcdef12345678")).toBe("Wallet 0x1234…5678");
+  });
+});
