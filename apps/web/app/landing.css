@@ -121,14 +121,14 @@ body {
 /* ---------- Top: nav + hero on the cobalt sky and mountain artwork ---------- */
 
 .l-top {
-  --art-h: max(220px, 29.82vw); /* the art's own 3072x916 ratio, never cropped vertically on wide screens */
+  --art-h: clamp(180px, 29.82vw, 34svh); /* the art's 3072x916 ratio, capped by window height so the hero fits one screen */
   position: relative;
   isolation: isolate;
   overflow: clip;
   background: var(--sky) url("/pact/textures/cobalt-tile.webp");
   background-size: 512px 512px;
   color: var(--on-dark);
-  padding-bottom: calc(var(--art-h) * 0.72);
+  padding-bottom: calc(var(--art-h) * 0.85);
 }
 .l-top::after {
   content: "";
@@ -240,7 +240,7 @@ body {
   grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
   gap: clamp(32px, 5vw, 64px);
   align-items: center;
-  padding-block: clamp(32px, 6vw, 72px) clamp(40px, 6vw, 72px);
+  padding-block: clamp(24px, 5svh, 64px) clamp(24px, 4svh, 48px);
 }
 .l-hero__head {
   margin: 0;
