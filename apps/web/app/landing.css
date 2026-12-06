@@ -397,10 +397,11 @@ body {
   overflow: clip;
 }
 .l-close .l-landscape {
-  height: 62%;
+  /* follow the art's 3072x916 ratio so wide screens never crop the peak; phones keep a floor and crop the sides */
+  height: max(240px, 29.82vw);
 }
 .l-close__copy {
-  padding-block: 96px 280px;
+  padding-block: 96px calc(max(240px, 29.82vw) + 48px);
 }
 .l-close .l-h2 {
   margin-bottom: 28px;
