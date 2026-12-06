@@ -38,20 +38,20 @@ export function ReplayProvider({ children }: { children: ReactNode }) {
   const { status, all } = useRecordedTopic();
   const [run, setRun] = useState<CoalitionProjection | null>(null);
   const [index, setIndex] = useState(0);
-  const [autoplay, setPlaying] = useState(false);
+  const [autoplay, setPlaying] = useState(true); // loops on its own; reduced motion keeps it still
 
   // Pin the first settled run seen; later polls never replace it (state set during render, not in an effect).
   const candidate = newestSettled(all);
   if (!run && candidate) setRun(candidate);
 
   const stages = useMemo(() => (run ? replayStages(run) : []), [run]);
-  const playing = autoplay && index < stages.length - 1;
+  const playing = autoplay && stages.length > 1;
 
   useEffect(() => {
-    if (!playing) return;
-    const t = setTimeout(() => setIndex((i) => i + 1), STEP_MS);
+    if (!playing || reducedMotion()) return;
+    const t = setTimeout(() => setIndex((i) => (i + 1) % stages.length), STEP_MS);
     return () => clearTimeout(t);
-  }, [playing, index]);
+  }, [playing, index, stages.length]);
 
   const go = useCallback((i: number) => {
     setPlaying(false);
@@ -62,10 +62,8 @@ export function ReplayProvider({ children }: { children: ReactNode }) {
     setPlaying(!reducedMotion()); // reduced motion: open at the first stage, no autoplay
   }, []);
   const togglePlay = useCallback(() => {
-    if (playing) return setPlaying(false);
-    setIndex((i) => (i >= stages.length - 1 ? 0 : i));
-    setPlaying(true);
-  }, [playing, stages.length]);
+    setPlaying(!playing);
+  }, [playing]);
 
   const value: Replay = { status, run, stages, index, playing, go, start, togglePlay };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
@@ -199,45 +197,71 @@ const POS: Record<NodeId, [number, number]> = {
 };
 
 interface Link {
-  d: string;
-  /** Links sharing a group light up together. */
+  from: NodeId;
+  to: NodeId;
+  /** Bend point; omitted means a straight line. */
+  c?: [number, number];
+  /** Links sharing a group share one resting line. */
   g: string;
-  /** Draw the base line (one link per group does). */
-  line?: boolean;
-  chip: string;
+  label: string;
   on: StageKey[];
 }
 
-const REQ = ["M84,74 Q300,60 548,180", "M84,180 L548,180", "M84,286 Q300,300 548,180"];
-const REQ_BACK = ["M548,180 Q300,60 84,74", "M548,180 L84,180", "M548,180 Q300,300 84,286"];
+const GAP: Partial<Record<NodeId, number>> = { escrow: 56 };
+const gap = (id: NodeId) => GAP[id] ?? 46;
+
+/** A path from one agent's edge to the other's, so the arrowhead is never hidden under a face. */
+function linkPath(l: Link): { d: string; mid: [number, number] } {
+  const [ax, ay] = POS[l.from];
+  const [bx, by] = POS[l.to];
+  const [cx, cy] = l.c ?? [(ax + bx) / 2, (ay + by) / 2];
+  const pull = (x: number, y: number, tx: number, ty: number, r: number): [number, number] => {
+    const len = Math.hypot(tx - x, ty - y) || 1;
+    return [x + ((tx - x) * r) / len, y + ((ty - y) * r) / len];
+  };
+  const [sx, sy] = pull(ax, ay, cx, cy, gap(l.from));
+  const [ex, ey] = pull(bx, by, cx, cy, gap(l.to));
+  const f = (n: number) => n.toFixed(1);
+  return {
+    d: l.c ? `M${f(sx)},${f(sy)} Q${cx},${cy} ${f(ex)},${f(ey)}` : `M${f(sx)},${f(sy)} L${f(ex)},${f(ey)}`,
+    mid: [0.25 * sx + 0.5 * cx + 0.25 * ex, 0.25 * sy + 0.5 * cy + 0.25 * ey],
+  };
+}
 
 const LINKS: Link[] = [
-  ...[0, 1, 2].flatMap((i): Link[] => [
-    { g: `req${i}`, d: REQ[i]!, line: true, chip: "1 lot", on: ["match"] },
-    { g: `req${i}`, d: REQ_BACK[i]!, chip: "quote", on: ["quote"] },
-    { g: `req${i}`, d: REQ_BACK[i]!, chip: "data", on: ["deliver"] },
-    { g: `fund${i}`, d: `M84,${POS[`b${i}` as NodeId][1]} Q200,${POS[`b${i}` as NodeId][1]} 310,180`, line: true, chip: "HBAR", on: ["fund"] },
-  ]),
-  { g: "uw", d: "M440,56 L310,180", line: true, chip: "bond", on: ["fund"] },
-  { g: "uw", d: "M310,180 L440,56", chip: "bond back", on: ["settle"] },
-  { g: "tr", d: "M310,180 L440,304", line: true, chip: "HBAR", on: ["deliver", "settle"] },
-  { g: "ts", d: "M440,304 Q530,300 548,180", line: true, chip: "USDC", on: ["deliver"] },
+  ...[0, 1, 2].flatMap((i): Link[] => {
+    const b = `b${i}` as NodeId;
+    const c: [number, number] = [200, POS[b][1]];
+    return [
+      { from: b, to: "escrow", c, g: `b${i}`, label: "1 lot", on: ["match"] },
+      { from: "escrow", to: b, c, g: `b${i}`, label: "quote", on: ["quote"] },
+      { from: b, to: "escrow", c, g: `b${i}`, label: "HBAR", on: ["fund"] },
+      { from: b, to: "escrow", c, g: `b${i}`, label: "receipt", on: ["settle"] },
+    ];
+  }),
+  { from: "escrow", to: "supplier", g: "sup", label: "3 lots", on: ["match"] },
+  { from: "supplier", to: "escrow", g: "sup", label: "group quote", on: ["quote"] },
+  { from: "supplier", to: "escrow", g: "sup", label: "data hash", on: ["deliver"] },
+  { from: "uw", to: "escrow", g: "uw", label: "bond", on: ["fund"] },
+  { from: "escrow", to: "uw", g: "uw", label: "bond back", on: ["settle"] },
+  { from: "escrow", to: "treasury", g: "tr", label: "HBAR", on: ["deliver"] },
+  { from: "treasury", to: "supplier", c: [530, 300], g: "ts", label: "USDC", on: ["deliver"] },
 ];
 
 const ACTIVE_NODES: Record<StageKey, NodeId[]> = {
-  match: ["b0", "b1", "b2", "supplier"],
-  quote: ["b0", "b1", "b2", "supplier"],
+  match: ["b0", "b1", "b2", "escrow", "supplier"],
+  quote: ["b0", "b1", "b2", "escrow", "supplier"],
   fund: ["b0", "b1", "b2", "escrow", "uw"],
-  deliver: ["b0", "b1", "b2", "escrow", "treasury", "supplier"],
-  settle: ["escrow", "uw", "treasury"],
+  deliver: ["escrow", "treasury", "supplier"],
+  settle: ["b0", "b1", "b2", "escrow", "uw"],
 };
 
 const FLOW_TEXT: Record<StageKey, string> = {
   match: "buyer requests are pooled into one order",
   quote: "the supplier's group quote comes back to the buyers",
   fund: "buyers deposit into PactEscrow and the underwriter posts collateral",
-  deliver: "the treasury swaps via SaucerSwap and pays the supplier, then the supplier delivers to the buyers",
-  settle: "PactEscrow releases the underwriter's collateral and settles with the treasury",
+  deliver: "the treasury takes the pooled HBAR, swaps it for USDC on SaucerSwap and pays the supplier, who commits the delivery hash",
+  settle: "each buyer checks the data and confirms receipt, and PactEscrow returns the underwriter's collateral",
 };
 
 interface Agent {
@@ -266,25 +290,35 @@ function AgentStage({ stage, run, stages, go }: { stage: Stage; run: CoalitionPr
   ];
   const on = ACTIVE_NODES[stage.key];
   const live = LINKS.filter((l) => l.on.includes(stage.key));
-  const groups = new Set(live.map((l) => l.g));
   const label = `Step ${stage.title}: ${FLOW_TEXT[stage.key]}. Buyers: ${[0, 1, 2].map(buyer).join(", ")}.`;
 
   return (
     <div className={`l-arena__stage${stage.tone === "breach" ? " is-breach" : ""}`}>
       <svg className="l-links" viewBox="0 0 640 360" role="img" aria-label={label}>
-        {LINKS.filter((l) => l.line).map((l) => (
-          <path key={l.d} d={l.d} className={`l-link-line${groups.has(l.g) ? " is-active" : ""}`} />
+        <defs>
+          <marker id="l-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+            <path d="M1,1 L8,5 L1,9" className="l-arrow" />
+          </marker>
+        </defs>
+        {[...new Map(LINKS.map((l) => [l.g, l])).values()].map((l) => (
+          <path key={l.g} d={linkPath(l).d} className="l-link-rest" />
         ))}
-        <g key={stage.key} className="l-chips">
-          {live.map((l, n) => (
-            <g key={l.d + l.chip} className="l-chip">
-              <rect x={-(l.chip.length * 3.4 + 9)} y={-10} width={l.chip.length * 6.8 + 18} height={20} rx={10} />
-              <text textAnchor="middle" y={4}>
-                {l.chip}
-              </text>
-              <animateMotion dur="2.6s" begin={`${(n % 3) * 0.35}s`} repeatCount="indefinite" path={l.d} keyPoints="0;1" keyTimes="0;1" calcMode="spline" keySplines="0.45 0 0.25 1" />
-            </g>
-          ))}
+        <g key={stage.key}>
+          {live.map((l) => {
+            const { d, mid } = linkPath(l);
+            const w = l.label.length * 6.6 + 16;
+            return (
+              <g key={l.from + l.to + l.label} className="l-flowlink">
+                <path d={d} className="l-link-line" markerEnd="url(#l-arrow)" />
+                <g transform={`translate(${mid[0].toFixed(1)},${mid[1].toFixed(1)})`} className="l-tag">
+                  <rect x={-w / 2} y={-10} width={w} height={20} rx={10} />
+                  <text textAnchor="middle" y={4}>
+                    {l.label}
+                  </text>
+                </g>
+              </g>
+            );
+          })}
         </g>
       </svg>
       {agents.map((a) => {
