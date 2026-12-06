@@ -23,7 +23,7 @@ PACT lets three buyer agents form a temporary group to buy market-data API credi
 
 Later runs with `pnpm scenario all` append more coalitions to the same topic. Each coalition records the escrow it was created in, so the site checks v1 runs against v1.
 
-Live demo: https://pact-rose-two.vercel.app
+Live demo: https://pact-aiagents.vercel.app
 
 Video: _coming_
 

@@ -26,7 +26,7 @@ const wordmark = Newsreader({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://pact-rose-two.vercel.app"),
+  metadataBase: new URL("https://pact-aiagents.vercel.app"),
   title: "PACT: AI agents buy better together",
   description:
     "Buyer agents pool orders in a Hedera escrow, an underwriter posts collateral against defined non-delivery, and every decision is recorded on HCS.",
