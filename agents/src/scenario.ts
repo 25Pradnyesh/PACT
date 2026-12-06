@@ -2,9 +2,9 @@
  * PACT end-to-end scenario runner (PRD §1). Usage: pnpm scenario <success|breach|expiry|all>
  *
  * Every agent signs its own transactions with its own key. Every decision is published to HCS.
- * Supplier prices + artifact are a SIMULATED fixture; escrow, swap, payments and HCS are REAL testnet actions.
+ * PACT Data supplies a snapshot of public pool logs that each buyer independently re-fetches.
  */
-import { TINYBAR_PER_HBAR, allocate } from "@pact/core";
+import { TINYBAR_PER_HBAR, allocate, deliveryHash, fetchDeliverySnapshot } from "@pact/core";
 import { keccak256, toHex } from "viem";
 import { BUYERS, UNDERWRITER_ENS, buyerDecides, planCoalition, underwriterDecides } from "./agents.js";
 import { publicClient, tinybarToWeibar, weibarToTinybar } from "./lib/chain.js";
@@ -13,7 +13,7 @@ import { need } from "./lib/env.js";
 import { EvidenceLog } from "./lib/hcs.js";
 import { aiEnabled, aiModel, finalDecision, propose } from "./ai.js";
 import { resolveAll } from "./identity.js";
-import { artifactBytes, baselineQuote, coalitionQuote, sha256Hex32, SUPPLIER_ENS } from "./supplier.js";
+import { baselineQuote, buildDelivery, coalitionQuote, DELIVERY_MIRROR_URL, SUPPLIER_ENS } from "./supplier.js";
 import {
   TREASURY_POLICY,
   checkGuardrails,
@@ -80,10 +80,10 @@ async function main(scenario: Scenario) {
     const baselines = BUYERS.map((b) => baselineQuote(b.ens));
     for (const [i, b] of BUYERS.entries()) {
       await log.publish({ ...base(b.ens), type: "INTENT", data: { skuId: "MKT-DATA-1K", lots: 1, maxBudgetUsdc: b.maxBudgetUsdc.toString() } });
-      await log.publish({ ...base(SUPPLIER_ENS, "simulated"), type: "BASELINE_QUOTE", data: { quoteId: baselines[i]!.id, forBuyer: b.ens, priceUsdc: baselines[i]!.priceUsdc.toString(), expiresAt: baselines[i]!.expiresAt } });
+      await log.publish({ ...base(SUPPLIER_ENS, baselines[i]!.origin), type: "BASELINE_QUOTE", data: { quoteId: baselines[i]!.id, forBuyer: b.ens, priceUsdc: baselines[i]!.priceUsdc.toString(), expiresAt: baselines[i]!.expiresAt } });
     }
     const cq = coalitionQuote(3);
-    await log.publish({ ...base(SUPPLIER_ENS, "simulated"), type: "COALITION_QUOTE", data: { quoteId: cq.id, lots: 3, priceUsdc: cq.priceUsdc.toString(), expiresAt: cq.expiresAt } });
+    await log.publish({ ...base(SUPPLIER_ENS, cq.origin), type: "COALITION_QUOTE", data: { quoteId: cq.id, lots: 3, priceUsdc: cq.priceUsdc.toString(), expiresAt: cq.expiresAt } });
     console.log(`  baselines 3 × ${usdc(baselines[0]!.priceUsdc)}  coalition ${usdc(cq.priceUsdc)}`);
 
     // 3 ── live swap quote → underwriter offer → economics
@@ -128,7 +128,7 @@ async function main(scenario: Scenario) {
           myMinPersonalSavingsUsdc: b.minPersonalSavingsUsdc,
           coalitionNetSavingsUsdc: economics.netSavingsUsdc,
           deliveryGuaranteedByUnderwriterCollateralTinybar: offer.collateralTinybar,
-          supplierIsSimulated: true,
+          supplierIsSimulated: false,
         }),
       ),
     );
@@ -320,16 +320,14 @@ async function main(scenario: Scenario) {
     }
 
     console.log("8. Supplier delivers, buyers verify by hash");
-    const bytes = artifactBytes(coalitionId, 3);
-    const hash = sha256Hex32(bytes);
+    const { spec, hash } = await buildDelivery();
     const commitHash = await confirm(await escrowAs("SUPPLIER").write.commitDelivery([coalitionId, hash]));
-    await log.publish({ ...base(SUPPLIER_ENS, "simulated"), type: "DELIVERY_COMMIT", data: { hash, txId: commitHash } });
+    await log.publish({ ...base(SUPPLIER_ENS), type: "DELIVERY_COMMIT", data: { hash, txId: commitHash, spec } });
     for (const e of BUYER_ENVS) {
-      const received = artifactBytes(coalitionId, 3); // buyer downloads the artifact
-      const mine = sha256Hex32(received);
-      const ok = mine === hash;
+      const mine = deliveryHash(await fetchDeliverySnapshot(spec, DELIVERY_MIRROR_URL));
+      if (mine !== hash) throw new Error(`Delivery hash mismatch for ${agents[e].ensName}`);
       const h = await confirm(await escrowAs(e).write.confirmReceipt([coalitionId, mine]));
-      await log.publish({ ...base(agents[e].ensName), type: "RECEIPT", data: { hashMatches: ok, txId: h } });
+      await log.publish({ ...base(agents[e].ensName), type: "RECEIPT", data: { hashMatches: true, txId: h } });
     }
     await log.publish({ ...base("orchestrator.pactdemo.eth"), type: "SETTLED", data: { txId: null } });
     await log.publish({ ...base("orchestrator.pactdemo.eth"), type: "DISSOLVED", data: {} });

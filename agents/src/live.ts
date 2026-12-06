@@ -4,7 +4,7 @@
  * so `advance` is idempotent and safe to call repeatedly. A bot transaction that succeeds acts as the lock
  * for publishing its HCS evidence, so concurrent calls never double-publish.
  */
-import { TINYBAR_PER_HBAR, allocate } from "@pact/core";
+import { TINYBAR_PER_HBAR, allocate, deliveryHash, deliverySpecSchema, fetchDeliverySnapshot, type DeliverySpec } from "@pact/core";
 import { getAddress, isAddress, keccak256, toHex } from "viem";
 import { UNDERWRITER_ENS, planCoalition, underwriterDecides } from "./agents.js";
 import { publicClient, tinybarToWeibar, weibarToTinybar } from "./lib/chain.js";
@@ -12,7 +12,7 @@ import { confirm, escrowAddress, escrowAs } from "./lib/escrow.js";
 import { need } from "./lib/env.js";
 import { EvidenceLog } from "./lib/hcs.js";
 import { mirrorAccount } from "./lib/hedera.js";
-import { SKU, SUPPLIER_ENS, artifactBytes, baselineQuote, coalitionQuote, sha256Hex32 } from "./supplier.js";
+import { DELIVERY_MIRROR_URL, SKU, SUPPLIER_ENS, baselineQuote, buildDelivery, coalitionQuote } from "./supplier.js";
 import { TREASURY_POLICY, checkGuardrails, executeSwap, paySupplierUsdc, planSwap, refundLeftover, treasuryBalanceTinybar } from "./treasury.js";
 
 const ORCH = "orchestrator.pactdemo.eth";
@@ -158,6 +158,7 @@ export async function advance(idRaw: string): Promise<AdvanceResult> {
   if (getAddress(c.buyers[1]) !== evm("BUYER_B")) throw new UserError("This coalition was not opened from the website");
 
   const log = new EvidenceLog();
+  let justDelivered: DeliverySpec | undefined;
   try {
     const now = await chainNow();
 
@@ -207,10 +208,11 @@ export async function advance(idRaw: string): Promise<AdvanceResult> {
         }
         return { state: state(), next: "working", detail: "The treasury is buying USDC and paying the supplier." };
       }
-      const hash = sha256Hex32(artifactBytes(id, 3));
+      const delivery = await buildDelivery();
       try {
-        const h = await confirm(await escrowAs("SUPPLIER").write.commitDelivery([id, hash]));
-        await log.publish({ ...base(id, SUPPLIER_ENS, "simulated"), type: "DELIVERY_COMMIT", data: { hash, txId: h } });
+        const h = await confirm(await escrowAs("SUPPLIER").write.commitDelivery([id, delivery.hash]));
+        await log.publish({ ...base(id, SUPPLIER_ENS), type: "DELIVERY_COMMIT", data: { hash: delivery.hash, txId: h, spec: delivery.spec } });
+        justDelivered = delivery.spec;
       } catch (e) {
         if (!isRevert(e)) throw e;
       }
@@ -220,9 +222,12 @@ export async function advance(idRaw: string): Promise<AdvanceResult> {
     // Receipts: the bots confirm first (so a silent user cannot slash an honest underwriter: 2 of 3 counts as
     // delivered), then the user's own receipt from their wallet settles the escrow.
     if (state() === "Delivered") {
+      const spec = justDelivered ?? (await publishedSpec(id));
+      if (!spec) return { state: state(), next: "working", detail: "Delivered. The buyer agents are fetching the data to check it." };
       for (const b of BOTS) {
         if (c.confirmed[b.i]) continue;
-        const mine = sha256Hex32(artifactBytes(id, 3)); // the bot downloads and hashes the artifact itself
+        const mine = deliveryHash(await fetchDeliverySnapshot(spec, DELIVERY_MIRROR_URL)); // each bot re-fetches the public data and hashes it itself
+        if (mine !== c.deliveryHash) return { state: state(), next: "working", detail: "A buyer agent's copy of the data does not match the committed hash. It will not confirm." };
         try {
           const h = await confirm(await escrowAs(b.env).write.confirmReceipt([id, mine]));
           await log.publish({ ...base(id, b.ens), type: "RECEIPT", data: { hashMatches: mine === c.deliveryHash, txId: h } });
@@ -325,16 +330,27 @@ async function treasuryRun(id: `0x${string}`, c: Coalition, log: EvidenceLog): P
   return null;
 }
 
-/** shortcut: reads the newest 100 topic messages and the Mirror Node lags ~5 s, so two calls in that window can both publish. */
-async function alreadyPublished(id: string, type: string): Promise<boolean> {
+/** The delivery spec the supplier published on HCS for this coalition. */
+async function publishedSpec(id: string): Promise<DeliverySpec | undefined> {
+  for (const t of await recentMessages()) {
+    if (!t.includes(id) || !t.includes('"DELIVERY_COMMIT"')) continue;
+    const spec = deliverySpecSchema.safeParse((JSON.parse(t) as { data?: { spec?: unknown } }).data?.spec);
+    if (spec.success) return spec.data;
+  }
+  return undefined;
+}
+
+async function recentMessages(): Promise<string[]> {
   const mirror = (process.env.HEDERA_MIRROR_URL ?? "https://testnet.mirrornode.hedera.com/api/v1").replace(/\/+$/, "");
   const r = await fetch(`${mirror}/topics/${need("HCS_TOPIC_ID")}/messages?order=desc&limit=100`);
-  if (!r.ok) return false;
+  if (!r.ok) return [];
   const { messages } = (await r.json()) as { messages: { message: string }[] };
-  return messages.some((m) => {
-    const t = Buffer.from(m.message, "base64").toString("utf8");
-    return t.includes(id) && t.includes(`"${type}"`);
-  });
+  return messages.map((m) => Buffer.from(m.message, "base64").toString("utf8"));
+}
+
+/** shortcut: reads the newest 100 topic messages and the Mirror Node lags ~5 s, so two calls in that window can both publish. */
+async function alreadyPublished(id: string, type: string): Promise<boolean> {
+  return (await recentMessages()).some((t) => t.includes(id) && t.includes(`"${type}"`));
 }
 
 /** An error whose message is safe to show the user (no internals, no secrets). */

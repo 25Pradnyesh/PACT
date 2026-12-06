@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/pact/page-header";
 import { OutcomeCompare } from "@/components/pact/outcome-compare";
 import { ReceiptPanel } from "@/components/pact/receipt-panel";
 import { Panel, PanelTitle, Pill, Row } from "@/components/pact/ui";
+import { VerifyDelivery } from "@/components/pact/verify-delivery";
 import { formatHbar, formatUsdc } from "@/lib/format";
 import { savingsLabel, shortId } from "@/lib/pact-data";
 import type { PactRecord } from "@/lib/use-pact-data";
@@ -140,6 +141,11 @@ function ActivityBody({ data }: { data: PactRecord }) {
                       <span className="mt-0.5 block text-[12px] text-ink-muted">
                         {message.actor.split(".")[0]} proposed {message.data.proposal}
                         {message.data.executed ? "" : message.data.rulesPass ? ", held back" : ", vetoed by guardrails"}: {message.data.rationale}
+                      </span>
+                    ) : null}
+                    {message.type === "DELIVERY_COMMIT" && message.data.spec ? (
+                      <span className="mt-1 block">
+                        <VerifyDelivery spec={message.data.spec} committedHash={message.data.hash} />
                       </span>
                     ) : null}
                   </span>
