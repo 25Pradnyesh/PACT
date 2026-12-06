@@ -147,6 +147,20 @@ body {
   object-fit: cover;
   object-position: 50% 100%;
   z-index: -1;
+  /* fade the art's own sky into the tiled sky so there is no edge */
+  mask-image: linear-gradient(to bottom, transparent, #000 4%);
+}
+/* one grain over sky and art alike, so both read as the same surface */
+.l-hero::after,
+.l-close::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: url("/pact/textures/grain-tile.png");
+  background-size: 512px 512px;
+  mix-blend-mode: overlay;
+  pointer-events: none;
 }
 
 .l-nav {
@@ -397,11 +411,12 @@ body {
   overflow: clip;
 }
 .l-close .l-landscape {
-  /* follow the art's 3072x916 ratio so wide screens never crop the peak; phones keep a floor and crop the sides */
-  height: max(240px, 29.82vw);
+  /* full width, art at its own ratio, anchored at the peak: the shorter band trims only the dark foreground hill */
+  height: max(200px, 22vw);
+  object-position: 50% 0;
 }
 .l-close__copy {
-  padding-block: 96px calc(max(240px, 29.82vw) + 48px);
+  padding-block: 88px calc(max(200px, 22vw) + 40px);
 }
 .l-close .l-h2 {
   margin-bottom: 28px;
