@@ -109,13 +109,16 @@ export function JoinView() {
   const [infoError, setInfoError] = useState<string | null>(null);
   // undefined = not known yet (server render), null = no injected wallet.
   const provider = useSyncExternalStore<EIP1193Provider | null | undefined>(noSubscribe, () => getInjected() ?? null, () => undefined);
-  const session = useSyncExternalStore(subscribeSession, readSession, () => null);
+  const savedSession = useSyncExternalStore(subscribeSession, readSession, () => null);
   const [address, setAddress] = useState<Address | null>(null);
+  const wrongAccount = !!savedSession && !!address && address.toLowerCase() !== savedSession.address.toLowerCase();
+  const session = address && !wrongAccount ? savedSession : null;
   const [chainId, setChainId] = useState<string | null>(null);
   const [balance, setBalance] = useState<bigint | null>(null);
   const [walletError, setWalletError] = useState<string | null>(null);
   const [tx, setTx] = useState<Tx>({ kind: "idle" });
-  const [adv, setAdv] = useState<Advance | null>(null);
+  const [purchaseStatus, setAdv] = useState<Advance | null>(null);
+  const adv = session ? purchaseStatus : null;
   const [advError, setAdvError] = useState<string | null>(null);
   const [snap, setSnap] = useState<EscrowSnapshot | null>(null);
   const [now, setNow] = useState(() => Date.now());
@@ -133,13 +136,20 @@ export function JoinView() {
   // Already-authorised account and network, without a prompt; follow later changes from the wallet.
   useEffect(() => {
     if (!provider) return;
-    connectedAccount(provider).then((a) => setAddress(a ?? null), () => {});
-    readChainId(provider).then(setChainId, () => {});
-    const onAccounts = (a: Address[]) => setAddress(a[0] ?? null);
+    let ignoreInitialAccount = false;
+    const onAccounts = (a: Address[]) => {
+      ignoreInitialAccount = true;
+      setAddress(a[0] ?? null);
+    };
     const onChain = (c: string) => setChainId(c);
     provider.on("accountsChanged", onAccounts);
     provider.on("chainChanged", onChain);
+    connectedAccount(provider).then((a) => {
+      if (!ignoreInitialAccount) setAddress(a ?? null);
+    }, () => {});
+    readChainId(provider).then(setChainId, () => {});
     return () => {
+      ignoreInitialAccount = true;
       provider.removeListener("accountsChanged", onAccounts);
       provider.removeListener("chainChanged", onChain);
     };
@@ -166,9 +176,11 @@ export function JoinView() {
   // Resume after a reload: settle any tx whose outcome was lost, then ask the server where things stand.
   useEffect(() => {
     if (!session) return;
+    let cancelled = false;
     const lost = session.receiptTx ?? session.depositTx;
     const checked = lost
       ? txStatus(lost).then((st) => {
+          if (cancelled) return;
           if (st === null) setTx({ kind: "unknown", hash: lost, message: "Your last transaction has not been confirmed yet." });
           else if (st === "reverted") {
             writeSession({ ...session, ...(session.receiptTx ? { receiptTx: undefined } : { depositTx: undefined }) });
@@ -176,7 +188,10 @@ export function JoinView() {
           }
         })
       : Promise.resolve();
-    void checked.then(() => runAdvance(session));
+    void checked.then(() => {
+      if (!cancelled) return runAdvance(session);
+    });
+    return () => { cancelled = true; };
     // Only on a new coalition: the session object changes on every tx hash write.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [coalitionId, runAdvance]);
@@ -361,9 +376,8 @@ export function JoinView() {
 
   const share = session ? BigInt(session.shareTinybar) : info?.shareTinybar;
   const rightNetwork = isHederaTestnet(chainId);
-  const wrongAccount = !!session && !!address && address.toLowerCase() !== session.address.toLowerCase();
   const insufficient = balance !== null && share !== undefined && balance < share;
-  const locked = tx.kind === "signing" || tx.kind === "pending" || tx.kind === "unknown";
+  const locked = !!address && !wrongAccount && (tx.kind === "signing" || tx.kind === "pending" || tx.kind === "unknown");
   // A sent deposit counts even if the server has not caught up yet: the review button must not come back.
   const deposited = !!adv && (adv.next !== "user-deposit" || !!session?.depositTx);
   const windowClosed = !deposited && left === 0;
@@ -372,7 +386,7 @@ export function JoinView() {
   // Once the purchase is finished a late or repeated tx error (e.g. WrongState) is stale: hide it.
   const finished = adv?.next === "done" || adv?.state === CoalitionState.Breached || adv?.state === CoalitionState.Expired;
   // Once the purchase is over, a stale error or an unresolved hash from a duplicate click is noise.
-  const shownTx: Tx = finished ? { kind: "idle" } : tx;
+  const shownTx: Tx = !address || wrongAccount || finished ? { kind: "idle" } : tx;
   const showTrack = !!session && !!adv && deposited;
 
   const txStatusLine =
@@ -571,9 +585,9 @@ export function JoinView() {
                   Disconnect wallet
                 </button>
               </div>
-              {wrongAccount && session ? (
+              {wrongAccount ? (
                 <p role="alert" className="mt-3 text-[14px] text-seal">
-                  This purchase belongs to {truncateHex(session.address)}. Switch MetaMask to that account to continue.
+                  Switch MetaMask to the account you used to join to continue your purchase.
                 </p>
               ) : null}
             </>
@@ -607,7 +621,7 @@ export function JoinView() {
 
           <div className="mt-4 flex flex-wrap items-center gap-3">
             <button type="button" className={PRIMARY} disabled={!canJoin} onClick={onJoin}>
-              {tx.kind === "error" && tx.err === "rejected" ? "Try again: join and deposit" : "Join and deposit"}
+              {shownTx.kind === "error" && shownTx.err === "rejected" ? "Try again: join and deposit" : "Join and deposit"}
             </button>
             {session ? (
               <button type="button" className={GHOST} disabled={locked} onClick={onReset}>
@@ -615,7 +629,7 @@ export function JoinView() {
               </button>
             ) : null}
           </div>
-          <TxNote tx={tx} line={txStatusLine} onRecheck={onRecheckTx} />
+          <TxNote tx={shownTx} line={txStatusLine} onRecheck={onRecheckTx} />
         </Panel>
       ) : null}
 
