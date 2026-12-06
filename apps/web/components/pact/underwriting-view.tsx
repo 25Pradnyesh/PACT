@@ -1,21 +1,12 @@
 "use client";
 
-import type { SwapFailure } from "@pact/core";
-import { DataSourceBanner } from "@/components/data-source-banner";
+import { DataSourceBanner, PactGate } from "@/components/data-source-banner";
+import { DecisionPanel } from "@/components/pact/decision-panel";
 import { PageHeader } from "@/components/pact/page-header";
 import { ActionLink, GhostLink, Panel, PanelTitle, Pill, Row, TextLink } from "@/components/pact/ui";
 import { formatHbar, formatUsdc, truncateHex } from "@/lib/format";
 import { shortId } from "@/lib/pact-data";
-import { usePactData, type PactData } from "@/lib/use-pact-data";
-
-const GUARDRAIL_LABELS: Record<SwapFailure, string> = {
-  slippage: "Price impact",
-  quoteAge: "Quote age",
-  minSavings: "Savings kept",
-  reserve: "Gas reserve",
-  amountLimit: "Swap size",
-  fundedCap: "Fits pooled funds",
-};
+import type { PactRecord as PactData } from "@/lib/use-pact-data";
 
 const deadlineFormat = new Intl.DateTimeFormat("en-GB", {
   dateStyle: "medium",
@@ -23,38 +14,20 @@ const deadlineFormat = new Intl.DateTimeFormat("en-GB", {
   timeZone: "UTC",
 });
 
-function SwapDecision({ decision, live }: Pick<PactData, "decision" | "live">) {
-  let summary = "The treasury has not decided on a swap yet.";
-  if (decision) {
-    const { quote, guardrails } = decision;
-    summary = guardrails.ok
-      ? `Swap approved: ${formatHbar(quote.amountInTinybar)} for ${formatUsdc(quote.amountOutUsdc)} at ${quote.expectedSlippageBps} bps price impact. All five guardrails passed.`
-      : `Swap rejected: failed ${guardrails.failures.map((name) => GUARDRAIL_LABELS[name].toLowerCase()).join(", ")}.`;
-  }
-
-  return (
-    <Panel data-origin={live ? "real" : "simulated"}>
-      <PanelTitle>Decision</PanelTitle>
-      <p className="text-sm text-ink">{summary}</p>
-      {decision && (
-        <ul className="mt-3 divide-y divide-engrave/70 border-t border-engrave/70">
-          {decision.guardrails.checks.map((check) => (
-            <li key={check.name} className="flex items-start justify-between gap-4 py-2 last:pb-0">
-              <div className="min-w-0">
-                <p className="text-sm font-medium text-ink">{GUARDRAIL_LABELS[check.name]}</p>
-                <p className="text-xs wrap-anywhere text-ink-muted">{check.detail}</p>
-              </div>
-              <Pill tone={check.ok ? "green" : "red"}>{check.ok ? "Pass" : "Fail"}</Pill>
-            </li>
-          ))}
-        </ul>
-      )}
-    </Panel>
-  );
-}
+const UW_HEADER = (
+  <PageHeader
+    title="Underwriting & execution"
+    description="The underwriter bonds the purchase, the treasury swaps HBAR for USDC behind five guardrails, and every step lands on Hedera."
+    art="execution"
+  />
+);
 
 export function UnderwritingView() {
-  const { status, live, coalition, quotes, decision, evidence, treasury } = usePactData();
+  return <PactGate header={UW_HEADER}>{(data) => <UnderwritingBody data={data} />}</PactGate>;
+}
+
+function UnderwritingBody({ data }: { data: PactData }) {
+  const { status, live, coalition, quotes, evidence, treasury, reserveFloorTinybar } = data;
   const { economics, deliveryDeadline } = coalition;
   const groupQuote = quotes.find((quote) => quote.kind === "coalition");
   const swap = evidence.find((item) => item.kind === "swap");
@@ -63,11 +36,7 @@ export function UnderwritingView() {
 
   return (
     <>
-      <PageHeader
-        title="Underwriting & execution"
-        description="The underwriter bonds the purchase, the treasury swaps HBAR for USDC behind five guardrails, and every step lands on Hedera."
-        art="execution"
-      />
+      {UW_HEADER}
       <div className="mb-5">
         <DataSourceBanner status={status} />
       </div>
@@ -103,7 +72,9 @@ export function UnderwritingView() {
         </Panel>
 
         <div className="grid min-w-0 gap-5">
-          <SwapDecision decision={decision} live={live} />
+          <Panel data-origin="real">
+            <DecisionPanel projection={data.projection} />
+          </Panel>
 
           <Panel data-origin={live ? (swap?.origin ?? origin) : "simulated"}>
             <PanelTitle>
@@ -129,11 +100,14 @@ export function UnderwritingView() {
           </Panel>
 
           <Panel data-origin={origin}>
-            <PanelTitle>Treasury balances</PanelTitle>
+            <PanelTitle>Treasury balances now</PanelTitle>
+            <p className="mb-2 text-xs text-ink-muted">
+              {treasury.state === "ok" ? `Current account balance, read at ${new Date(treasury.readAt).toLocaleTimeString()}. Not the balance this run's decision saw.` : treasury.state === "loading" ? "Reading the account from the Mirror Node…" : `Balance unknown (${treasury.detail}).`}
+            </p>
             <dl>
-              <Row label="HBAR" value={formatHbar(treasury.hbarTinybar)} />
-              <Row label="USDC" value={formatUsdc(treasury.usdcMicro)} />
-              <Row label="Reserve floor" value={formatHbar(treasury.reserveFloorTinybar)} />
+              <Row label="HBAR" value={treasury.state === "ok" ? formatHbar(treasury.hbarTinybar) : "Unknown"} />
+              <Row label="USDC" value={treasury.state === "ok" ? formatUsdc(treasury.usdcMicro) : "Unknown"} />
+              <Row label="Reserve floor (policy)" value={formatHbar(reserveFloorTinybar)} />
             </dl>
           </Panel>
         </div>

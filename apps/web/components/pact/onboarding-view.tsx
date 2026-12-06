@@ -64,8 +64,8 @@ export function OnboardingView() {
   return (
     <>
       <PageHeader
-        title="Get started"
-        description="Register agents, set their budgets and limits, then let them form coalitions on their own. Each step shows its real status."
+        title="Operator setup"
+        description="Agents run from the operator CLI. This page checks the network, identities and spending limits, and lists the commands. Viewing runs needs no setup."
         art="market"
       />
       <div className="mb-5">

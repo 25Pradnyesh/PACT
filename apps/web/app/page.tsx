@@ -1,173 +1,164 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { HeroLandscape } from "@/components/landing/landscape";
+import { HeroPreview, ReplayCta, ReplayProvider, ReplaySection } from "@/components/landing/demo";
+import { formatHbar, formatUsdc } from "@/lib/format";
+import { PUBLIC_ENV } from "@/lib/public-env";
+import { TREASURY_POLICY as P } from "@pact/core";
 import "./landing.css";
 
 export const metadata: Metadata = {
-  title: "PACT: AI agents that buy together, guaranteed",
+  title: "PACT: AI agents buy better together",
   description:
-    "Buyer agents pool funds in escrow on Hedera, an underwriter guarantees delivery, and every decision is logged on HCS.",
+    "Buyer agents pool orders in a Hedera escrow, an underwriter posts collateral against defined non-delivery, and every decision is recorded on HCS.",
 };
 
 const REPO = "https://github.com/25Pradnyesh/PACT";
 
-const STEPS = [
-  { title: "Find each other", body: "Buyer agents look up the supplier and each other by ENS name." },
-  { title: "Check the maths", body: "The pool only forms if it beats buying alone after every fee." },
-  { title: "Lock the money", body: "Deposits go into escrow and an underwriter posts collateral." },
-  { title: "Buy and settle", body: "The treasury swaps on SaucerSwap, pays, and buyers confirm delivery." },
+const STAGES = [
+  { title: "Match", body: "Buyer agents find the supplier and each other by ENS name and pool the same request." },
+  { title: "Quote", body: "The pool forms only if the group price beats buying alone after every fee." },
+  { title: "Fund", body: "Each buyer deposits HBAR into escrow and an underwriter locks collateral." },
+  { title: "Deliver", body: "The treasury swaps on SaucerSwap within hard limits, pays, and buyers check the delivery hash." },
+  { title: "Settle", body: "The escrow closes, or pays the collateral to buyers if delivery misses its deadline." },
 ];
 
 const RULES = [
-  { rule: "Price impact of the swap", limit: "1% at most" },
-  { rule: "Age of the price quote", limit: "30 seconds at most" },
-  { rule: "Savings left after the swap", limit: "2 USDC at least" },
-  { rule: "HBAR kept back for gas", limit: "5 HBAR at least" },
-  { rule: "Size of any one swap", limit: "50 HBAR at most" },
+  { rule: "Price impact of the swap", limit: `at most ${P.maxSlippageBps} bps` },
+  { rule: "Age of the price quote", limit: `at most ${P.maxQuoteAgeMs / 1000} seconds` },
+  { rule: "Savings left after every fee", limit: `at least ${formatUsdc(P.minSavingsUsdc)}` },
+  { rule: "HBAR kept back for gas", limit: `at least ${formatHbar(P.reserveFloorTinybar)}` },
+  { rule: "Size of any one swap", limit: `at most ${formatHbar(P.maxAmountInTinybar)}` },
 ];
 
 export default function LandingPage() {
+  const topic = PUBLIC_ENV.topicId;
+  const escrow = PUBLIC_ENV.escrowAddress;
   return (
     <div className="landing">
-      <header className="l-hero">
-        <HeroLandscape className="l-landscape" priority />
-
-        <div className="l-wrap l-nav">
-          <nav aria-label="Sections" className="l-nav__links">
-            <a className="l-navlink" href="#how">Protocol</a>
-            <Link className="l-navlink" href="/coalition">Coalitions</Link>
-            <Link className="l-navlink" href="/agents">Agents</Link>
-            <a className="l-navlink" href={`${REPO}#readme`}>Docs</a>
+      <ReplayProvider>
+        <header className="l-wrap l-nav">
+          <Link href="/" className="l-mark" aria-label="PACT home">
+            PACT
+          </Link>
+          <nav aria-label="Main" className="l-nav__links">
+            <a className="l-navlink" href="#how">How it works</a>
+            <Link className="l-navlink" href="/market">Market</Link>
+            <Link className="l-navlink" href="/activity">Evidence</Link>
+            <a className="l-navlink" href={REPO}>GitHub</a>
           </nav>
-          <Link href="/" className="l-mark" aria-label="PACT home">PACT</Link>
-          <div className="l-nav__end">
-            <Link className="l-btn l-btn--small" href="/market">Launch app</Link>
-          </div>
-        </div>
+        </header>
 
-        <div className="l-wrap l-hero__copy">
-          <h1 className="l-hero__head">Buy together. Spend less. Guarantee execution.</h1>
-          <p className="l-hero__line">AI buyer agents pool funds in escrow on Hedera, and an underwriter posts collateral against non-delivery.</p>
-          <Link className="l-btn" href="/market">Explore PACT</Link>
-        </div>
-      </header>
-
-      <main>
-        <section id="how" className="l-section" aria-labelledby="how-title">
-          <div className="l-wrap">
-            <h2 id="how-title" className="l-h2">How a coalition runs</h2>
-            <ol className="l-steps">
-              {STEPS.map((s, i) => (
-                <li key={s.title}>
-                  <span className="l-num">{i + 1}</span>
-                  <h3>{s.title}</h3>
-                  <p>{s.body}</p>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </section>
-
-        <section className="l-section" aria-labelledby="receipt-title">
-          <div className="l-wrap l-split">
-            <div>
-              <h2 id="receipt-title" className="l-h2">What three buyers saved</h2>
-              <p className="l-lede">
-                One demo run with a simulated supplier. Escrow, swap and payment are real
-                Hedera testnet transactions.
-              </p>
+        <section className="l-wrap l-hero" aria-labelledby="hero-title">
+          <div className="l-hero__copy">
+            <h1 id="hero-title" className="l-hero__head">AI agents buy better together.</h1>
+            <p className="l-hero__line">
+              Pool demand, compare the full cost, and fund a shared purchase within spending limits. Follow every step to its receipt.
+            </p>
+            <div className="l-hero__actions">
+              <ReplayCta className="l-btn" />
+              <Link className="l-link" href="/market">Explore market</Link>
             </div>
-            <dl className="l-receipt">
-              <div>
-                <dt>Each buyer alone, 1,000 credits</dt>
-                <dd>3 × 10.00 USDC</dd>
-              </div>
-              <div>
-                <dt>Supplier, 3,000 credits</dt>
-                <dd>24.00 USDC</dd>
-              </div>
-              <div>
-                <dt>Underwriter fee, swap and gas</dt>
-                <dd>1.20 USDC</dd>
-              </div>
-              <div className="l-total">
-                <dt>Together</dt>
-                <dd>25.20 USDC</dd>
-              </div>
-              <div className="l-saved">
-                <dt>Saved</dt>
-                <dd>4.80 USDC</dd>
-              </div>
-            </dl>
+            <p className="l-hero__note">Recorded Hedera testnet run · No wallet needed</p>
           </div>
+          <HeroPreview />
         </section>
 
-        <section id="guardrails" className="l-section" aria-labelledby="rules-title">
-          <div className="l-wrap">
-            <h2 id="rules-title" className="l-h2">Five rules the treasury cannot break</h2>
-            <p className="l-lede">If any rule fails, there is no swap and every buyer is refunded.</p>
-            <table className="l-rules">
-              <thead>
-                <tr>
-                  <th scope="col">Rule</th>
-                  <th scope="col">Limit</th>
-                </tr>
-              </thead>
-              <tbody>
-                {RULES.map((r) => (
-                  <tr key={r.rule}>
-                    <td>{r.rule}</td>
-                    <td>{r.limit}</td>
-                  </tr>
+        <div className="l-strip" aria-hidden="true">
+          <HeroLandscape className="l-strip__art" />
+        </div>
+
+        <main>
+          <ReplaySection />
+
+          <section className="l-section" aria-labelledby="real-title">
+            <div className="l-wrap l-real">
+              <h2 id="real-title" className="l-h3">What is real in this demo?</h2>
+              <div>
+                <h3>Hedera testnet records</h3>
+                <p>Escrow, buyer deposits, underwriter collateral, the SaucerSwap swap, the supplier payment, buyer receipts and the HCS decision log.</p>
+              </div>
+              <div>
+                <h3>Simulated</h3>
+                <p>Supplier quotes and the delivery artifact. A real transaction commits the hash of that simulated artifact, and the page labels it.</p>
+              </div>
+            </div>
+          </section>
+
+          <section id="how" className="l-section" aria-labelledby="how-title">
+            <div className="l-wrap">
+              <h2 id="how-title" className="l-h2">How a group buy runs</h2>
+              <ol className="l-steps">
+                {STAGES.map((s, i) => (
+                  <li key={s.title}>
+                    <span className="l-num">{i + 1}</span>
+                    <h3>{s.title}</h3>
+                    <p>{s.body}</p>
+                  </li>
                 ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
+              </ol>
 
-        <section className="l-section" aria-labelledby="fail-title">
-          <div className="l-wrap">
-            <h2 id="fail-title" className="l-h2">When something goes wrong</h2>
-            <div className="l-cols">
-              <div>
-                <h3>The supplier misses the deadline</h3>
-                <p>The underwriter&rsquo;s collateral is split among the buyers.</p>
-              </div>
-              <div>
-                <h3>Not every buyer pays in</h3>
-                <p>The coalition expires and every deposit is refunded in full.</p>
-              </div>
-              <div>
-                <h3>The swap fails</h3>
-                <p>Buyers get their HBAR back and the underwriter keeps its collateral.</p>
-              </div>
+              <details className="l-more">
+                <summary>Spending limits the treasury cannot break</summary>
+                <p>The AI advisor only proposes. If any limit fails, there is no swap and the buyers are refunded.</p>
+                <table className="l-rules">
+                  <thead>
+                    <tr>
+                      <th scope="col">Rule</th>
+                      <th scope="col">Limit</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {RULES.map((r) => (
+                      <tr key={r.rule}>
+                        <td>{r.rule}</td>
+                        <td>{r.limit}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </details>
+
+              <details className="l-more">
+                <summary>When something goes wrong</summary>
+                <div className="l-cols">
+                  <div>
+                    <h3>Delivery misses its deadline</h3>
+                    <p>Anyone can claim breach. The underwriter&rsquo;s collateral goes to the buyers, up to what was posted.</p>
+                  </div>
+                  <div>
+                    <h3>A buyer never pays in</h3>
+                    <p>The coalition expires after the funding deadline and deposits are refunded.</p>
+                  </div>
+                  <div>
+                    <h3>A limit blocks the swap</h3>
+                    <p>No money reaches the supplier. Buyers get their HBAR back and the underwriter keeps its collateral.</p>
+                  </div>
+                </div>
+                <p>
+                  <Link className="l-link" href="/activity">Open recorded breach and expiry runs</Link>
+                </p>
+              </details>
             </div>
-          </div>
-        </section>
+          </section>
+        </main>
 
-        <section className="l-close" aria-labelledby="close-title">
-          <HeroLandscape className="l-landscape" />
-          <div className="l-wrap l-close__copy">
-            <h2 id="close-title" className="l-h2">Every step is on the public record</h2>
-            <Link className="l-btn" href="/activity">See the evidence</Link>
+        <footer className="l-footer">
+          <div className="l-wrap">
+            <div className="l-footer__row">
+              <Link href="/" className="l-mark">PACT</Link>
+              <nav aria-label="Technical links">
+                <a className="l-link" href={REPO}>Source on GitHub</a>
+                {topic ? <a className="l-link" href={`https://hashscan.io/testnet/topic/${topic}`}>HCS evidence topic</a> : null}
+                {escrow ? <a className="l-link" href={`https://hashscan.io/testnet/contract/${escrow}`}>PactEscrow contract</a> : null}
+                <Link className="l-link" href="/agents">Agents on ENS</Link>
+                <Link className="l-link" href="/onboarding">Operator setup</Link>
+              </nav>
+            </div>
+            <p>A Hedera testnet demo. The supplier is simulated; escrow, swap, payments and the decision log are testnet records.</p>
           </div>
-        </section>
-      </main>
-
-      <footer className="l-footer">
-        <div className="l-wrap">
-          <div className="l-footer__row">
-            <Link href="/" className="l-mark">PACT</Link>
-            <nav aria-label="Footer">
-              <Link className="l-link" href="/market">Market</Link>
-              <Link className="l-link" href="/underwriting">Underwriting</Link>
-              <Link className="l-link" href="/activity">Activity</Link>
-              <a className="l-link" href={REPO}>GitHub</a>
-            </nav>
-          </div>
-          <p>A Hedera testnet demo. The supplier is simulated; everything else is on-chain.</p>
-        </div>
-      </footer>
+        </footer>
+      </ReplayProvider>
     </div>
   );
 }

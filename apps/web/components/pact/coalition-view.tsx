@@ -1,21 +1,24 @@
 "use client";
 
 import { Check, UsersRound } from "lucide-react";
-import { DataSourceBanner } from "@/components/data-source-banner";
+import { DataSourceBanner, PactGate } from "@/components/data-source-banner";
 import { EscrowCheck } from "@/components/pact/escrow-check";
 import { PageHeader } from "@/components/pact/page-header";
 import { ActionLink, AgentAvatar, Panel, Pill, Row } from "@/components/pact/ui";
 import { formatHbar, formatUsdc } from "@/lib/format";
 import { CoalitionState } from "@pact/core";
 import { currentStep, savingsLabel, shortId, STATE_LABEL, STEPS } from "@/lib/pact-data";
-import { usePactData } from "@/lib/use-pact-data";
+import type { PactRecord } from "@/lib/use-pact-data";
 import { cn } from "@/lib/utils";
 
 const ROW = 64;
 const GAP = 16;
 
 export function CoalitionView() {
-  const data = usePactData();
+  return <PactGate header={<PageHeader back={{ href: "/market", label: "Coalitions" }} title="Coalition" />}>{(data) => <CoalitionBody data={data} />}</PactGate>;
+}
+
+function CoalitionBody({ data }: { data: PactRecord }) {
   const { coalition, quotes } = data;
   const baselines = quotes.filter((q) => q.kind === "baseline");
   const group = quotes.find((q) => q.kind === "coalition");
@@ -33,7 +36,7 @@ export function CoalitionView() {
   const height = n * ROW + (n - 1) * GAP;
   const mid = height / 2;
 
-  const q = data.live ? `?id=${coalition.id}` : "";
+  const q = `?id=${coalition.id}`;
   const next = step < 3 ? { href: `/underwriting${q}`, label: "Review bond & execution" } : { href: `/activity${q}`, label: "See settlement & audit" };
 
   return (

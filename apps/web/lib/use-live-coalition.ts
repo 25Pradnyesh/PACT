@@ -1,22 +1,30 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { CoalitionProjection } from "@pact/core";
-import { fetchTopicMessages, type HcsEnvelope } from "@/lib/hcs";
-import { pickCoalition, toEvents, type LiveStatus } from "@/lib/live";
+import { useSearchParams } from "next/navigation";
+import { fetchTopicMessages } from "@/lib/hcs";
+import { selectLive, type LiveTopic, type TopicRead } from "@/lib/live";
 import { PUBLIC_ENV } from "@/lib/public-env";
 
 const POLL_MS = 5000;
 
 /**
- * Reads the HCS topic from the Mirror Node, then keeps polling for new messages so a run in
- * progress updates on screen. `?id=0x…` in the URL picks a coalition; otherwise the newest.
+ * Reads the HCS topic from the Mirror Node and keeps polling so a run in progress updates on screen.
+ * The coalition follows `?id=0x…` reactively (client-side navigation and back/forward included);
+ * with no id it is the newest run. Callers must sit inside a <Suspense> boundary (useSearchParams).
  */
-export function useLiveCoalition(): { status: LiveStatus; coalition: CoalitionProjection | null; all: CoalitionProjection[] } {
-  const [envelopes, setEnvelopes] = useState<HcsEnvelope[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  // Read once on the client; nothing renders from it until the topic data arrives, so no hydration mismatch.
-  const [wantedId] = useState<string | null>(() => (typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("id")));
+export function useLiveCoalition(): LiveTopic {
+  const wantedId = useSearchParams().get("id");
+  return selectLive(useTopicEnvelopes(), wantedId, PUBLIC_ENV.escrowAddress);
+}
+
+/** The whole topic without reading the URL, so the page around it can prerender (landing replay). */
+export function useRecordedTopic(): LiveTopic {
+  return selectLive(useTopicEnvelopes(), null, PUBLIC_ENV.escrowAddress);
+}
+
+function useTopicEnvelopes(): TopicRead {
+  const [read, setRead] = useState<Omit<TopicRead, "topicId">>({ envelopes: null, error: null, updatedAt: 0 });
   const topicId = PUBLIC_ENV.topicId;
 
   useEffect(() => {
@@ -29,11 +37,12 @@ export function useLiveCoalition(): { status: LiveStatus; coalition: CoalitionPr
       try {
         const batch = await fetchTopicMessages(topicId, { afterSequence: last || undefined, signal: controller.signal });
         if (controller.signal.aborted) return;
-        if (batch.length) last = Math.max(last, ...batch.map((m) => m.sequenceNumber));
-        setEnvelopes((prev) => (prev ? (batch.length ? [...prev, ...batch] : prev) : batch));
-        setError(null);
+        // Dedupe by sequence number: a retried poll must never double-count a deposit.
+        const fresh = batch.filter((m) => m.sequenceNumber > last);
+        if (fresh.length) last = Math.max(last, ...fresh.map((m) => m.sequenceNumber));
+        setRead((prev) => ({ envelopes: prev.envelopes ? (fresh.length ? [...prev.envelopes, ...fresh] : prev.envelopes) : fresh, error: null, updatedAt: Date.now() }));
       } catch (e) {
-        if (!controller.signal.aborted) setError((e as Error).message);
+        if (!controller.signal.aborted) setRead((prev) => ({ ...prev, error: (e as Error).message }));
       } finally {
         if (!controller.signal.aborted) timer = setTimeout(load, POLL_MS);
       }
@@ -45,29 +54,27 @@ export function useLiveCoalition(): { status: LiveStatus; coalition: CoalitionPr
     };
   }, [topicId]);
 
-  if (!topicId) return { status: { kind: "demo", reason: "no-topic" }, coalition: null, all: [] };
-  if (envelopes === null) {
-    return error ? { status: { kind: "demo", reason: "error", detail: error }, coalition: null, all: [] } : { status: { kind: "loading" }, coalition: null, all: [] };
-  }
-  const { all, chosen } = pickCoalition(toEvents(envelopes), { id: wantedId, escrowAddress: PUBLIC_ENV.escrowAddress, topicId });
-  if (!chosen) return { status: { kind: "demo", reason: "no-runs" }, coalition: null, all };
-  return { status: { kind: "live", topicId, coalitions: all.length }, coalition: chosen, all };
+  return { ...read, topicId: topicId ?? "" };
 }
 
-/** Treasury HBAR and USDC balances from the Mirror Node account endpoint. */
-export function useTreasuryBalances(): { hbarTinybar: bigint; usdcMicro: bigint } | null {
-  const [balances, setBalances] = useState<{ hbarTinybar: bigint; usdcMicro: bigint } | null>(null);
+export type TreasuryBalances = { state: "loading" } | { state: "unknown"; detail: string } | { state: "ok"; hbarTinybar: bigint; usdcMicro: bigint; readAt: number };
+
+/** Current treasury HBAR and USDC balances from the Mirror Node. Unknown is never shown as zero. */
+export function useTreasuryBalances(): TreasuryBalances {
   const id = PUBLIC_ENV.treasuryId;
+  const [balances, setBalances] = useState<TreasuryBalances>(id ? { state: "loading" } : { state: "unknown", detail: "no treasury account configured" });
   useEffect(() => {
     if (!id) return;
     const controller = new AbortController();
     fetch(`${PUBLIC_ENV.mirrorUrl}/accounts/${encodeURIComponent(id)}`, { signal: controller.signal })
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
       .then((acct: { balance: { balance: number; tokens: { token_id: string; balance: number }[] } }) => {
-        const usdc = acct.balance.tokens.find((t) => t.token_id === "0.0.5449")?.balance ?? 0;
-        setBalances({ hbarTinybar: BigInt(acct.balance.balance), usdcMicro: BigInt(usdc) });
+        const usdc = acct.balance.tokens.find((t) => t.token_id === "0.0.5449")?.balance ?? 0; // listed tokens only; absent = not associated = 0
+        setBalances({ state: "ok", hbarTinybar: BigInt(acct.balance.balance), usdcMicro: BigInt(usdc), readAt: Date.now() });
       })
-      .catch(() => {});
+      .catch((e: Error) => {
+        if (!controller.signal.aborted) setBalances({ state: "unknown", detail: e.message });
+      });
     return () => controller.abort();
   }, [id]);
   return balances;

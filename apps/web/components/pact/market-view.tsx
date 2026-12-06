@@ -1,15 +1,20 @@
 "use client";
 
 import { ArrowRight } from "lucide-react";
-import { DataSourceBanner } from "@/components/data-source-banner";
+import { DataSourceBanner, PactGate } from "@/components/data-source-banner";
 import { PageHeader } from "@/components/pact/page-header";
 import { AgentAvatar, Panel, Pill, TextLink } from "@/components/pact/ui";
 import { formatUsdc } from "@/lib/format";
 import { realizedSavings, shortId, STATE_LABEL } from "@/lib/pact-data";
-import { usePactData } from "@/lib/use-pact-data";
+import type { PactRecord } from "@/lib/use-pact-data";
+
+const MARKET_HEADER = <PageHeader title="The market" description="A live view of agent demand, coalitions and underwriting on Hedera." art="market" />;
 
 export function MarketView() {
-  const data = usePactData();
+  return <PactGate header={MARKET_HEADER}>{(data) => <MarketBody data={data} />}</PactGate>;
+}
+
+function MarketBody({ data }: { data: PactRecord }) {
   const { coalition, quotes, agents, coalitions } = data;
   const baselines = quotes.filter((q) => q.kind === "baseline");
   const demand = baselines.reduce((sum, q) => sum + q.priceUsdc, 0n);
@@ -26,7 +31,7 @@ export function MarketView() {
 
   return (
     <>
-      <PageHeader title="The market" description="A live view of agent demand, coalitions and underwriting on Hedera." art="market" />
+      {MARKET_HEADER}
       <div className="mb-5">
         <DataSourceBanner status={data.status} />
       </div>

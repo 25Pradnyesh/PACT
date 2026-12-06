@@ -3,12 +3,12 @@
 import type { AgentIdentity, Role } from "@pact/core";
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
-import { DataSourceBanner } from "@/components/data-source-banner";
+import { DataSourceBanner, PactGate } from "@/components/data-source-banner";
 import { PageHeader } from "@/components/pact/page-header";
 import { AgentAvatar, Panel, Pill, Row, Tabs, TextLink, type PillTone } from "@/components/pact/ui";
 import { formatHbar, formatUsdc, truncateHex } from "@/lib/format";
 import { useEnsStatus, type EnsState } from "@/lib/use-ens-status";
-import { usePactData, type PactData } from "@/lib/use-pact-data";
+import type { PactRecord as PactData } from "@/lib/use-pact-data";
 
 const ROLE_TABS = [
   { key: "buyer", label: "Buyers" },
@@ -128,15 +128,22 @@ function AgentDirectory({ data }: { data: PactData }) {
   );
 }
 
+const AGENTS_HEADER = (
+  <PageHeader
+    title="Agents"
+    description="Buyers, the supplier, the underwriter and the treasury, identified by ENS. An ENS name identifies an agent; it is not a rating of it."
+    art="agents"
+  />
+);
+
 export function AgentsView() {
-  const data = usePactData();
+  return <PactGate header={AGENTS_HEADER}>{(data) => <AgentsBody data={data} />}</PactGate>;
+}
+
+function AgentsBody({ data }: { data: PactData }) {
   return (
     <>
-      <PageHeader
-        title="Agents"
-        description="Discover buyers, suppliers, underwriters and the treasury, identified by ENS, with their budgets and resolution status."
-        art="agents"
-      />
+      {AGENTS_HEADER}
       <div className="mb-5">
         <DataSourceBanner status={data.status} />
       </div>

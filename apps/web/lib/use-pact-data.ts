@@ -1,15 +1,16 @@
 "use client";
 
-import type { AgentIdentity, Coalition, EvidenceItem, GuardrailResult, LedgerEntry, SupplierQuote, SwapQuote } from "@pact/core";
+import type { AgentIdentity, Coalition, CoalitionProjection, EvidenceItem, GuardrailResult, LedgerEntry, SupplierQuote, SwapQuote } from "@pact/core";
 import { minSavingsOf, RESERVE_FLOOR_TINYBAR, toAgents, toCoalition, toFeed, toQuotes, toSwapDecision, type HcsFeedEntry, type LiveStatus } from "@/lib/live";
-import { summarize, summarizeProjection, type CoalitionSummary } from "@/lib/pact-data";
+import { summarizeProjection, type CoalitionSummary } from "@/lib/pact-data";
 import { PUBLIC_AGENTS } from "@/lib/public-env";
-import { useLiveCoalition, useTreasuryBalances } from "@/lib/use-live-coalition";
-import * as M from "@/mock";
+import { useLiveCoalition, useTreasuryBalances, type TreasuryBalances } from "@/lib/use-live-coalition";
 
-export interface PactData {
-  status: LiveStatus;
-  live: boolean;
+export interface PactRecord {
+  status: Extract<LiveStatus, { kind: "live" }>;
+  ready: true;
+  live: true;
+  projection: CoalitionProjection;
   coalition: Coalition;
   coalitions: CoalitionSummary[];
   agents: AgentIdentity[];
@@ -19,32 +20,34 @@ export interface PactData {
   decision: { quote: SwapQuote; guardrails: GuardrailResult } | null;
   evidence: EvidenceItem[];
   ledger: LedgerEntry[];
-  treasury: { hbarTinybar: bigint; usdcMicro: bigint; reserveFloorTinybar: bigint };
+  /** Current account balances, read now: never the balance a past decision saw. */
+  treasury: TreasuryBalances;
+  reserveFloorTinybar: bigint;
 }
 
-const DEMO = {
-  coalition: M.MOCK_COALITION_SETTLED,
-  coalitions: [summarize(M.MOCK_COALITION_SETTLED)],
-  agents: M.MOCK_AGENTS,
-  quotes: M.MOCK_QUOTES,
-  minSavingsUsdc: M.MOCK_MIN_SAVINGS_USDC,
-  feed: M.MOCK_HCS_FEED,
-  decision: { quote: M.MOCK_SWAP_QUOTE, guardrails: M.MOCK_GUARDRAILS_PASS },
-  evidence: M.MOCK_EVIDENCE,
-  ledger: M.MOCK_LEDGER,
-  treasury: M.MOCK_TREASURY_BALANCES,
-};
+/** No record to show: loading, unavailable, empty topic or an unknown id. Carries no money or evidence. */
+export interface PactPending {
+  status: Exclude<LiveStatus, { kind: "live" }>;
+  ready: false;
+  live: false;
+  coalitions: CoalitionSummary[];
+}
 
-/** Everything the app pages show: the live HCS run when there is one, else the demo fixtures. */
+export type PactData = PactRecord | PactPending;
+
+/** Everything the app pages show, from the HCS topic. There is no fixture fallback. */
 export function usePactData(): PactData {
   const { status, coalition, all } = useLiveCoalition();
-  const balances = useTreasuryBalances();
-  if (!coalition) return { status, live: false, ...DEMO };
+  const treasury = useTreasuryBalances();
+  const coalitions = all.map(summarizeProjection);
+  if (status.kind !== "live" || !coalition) return { status: status.kind === "live" ? { kind: "empty", topicId: status.topicId } : status, ready: false, live: false, coalitions };
   return {
     status,
+    ready: true,
     live: true,
+    projection: coalition,
     coalition: toCoalition(coalition, PUBLIC_AGENTS),
-    coalitions: all.map(summarizeProjection),
+    coalitions,
     agents: toAgents(coalition, PUBLIC_AGENTS),
     quotes: toQuotes(coalition),
     minSavingsUsdc: minSavingsOf(coalition),
@@ -52,6 +55,7 @@ export function usePactData(): PactData {
     decision: toSwapDecision(coalition),
     evidence: coalition.evidence,
     ledger: coalition.ledger,
-    treasury: { hbarTinybar: balances?.hbarTinybar ?? 0n, usdcMicro: balances?.usdcMicro ?? 0n, reserveFloorTinybar: RESERVE_FLOOR_TINYBAR },
+    treasury,
+    reserveFloorTinybar: RESERVE_FLOOR_TINYBAR,
   };
 }

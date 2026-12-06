@@ -107,6 +107,8 @@ HCS records each available model proposal as `AI_PROPOSAL`, with the decision, p
 
 The supplier is simulated, including its quotes and delivery artifact. Escrow calls, HBAR deposits and collateral, SaucerSwap swaps, HTS USDC payments, and HCS message submissions are real testnet transactions. The on-chain delivery commitment records the hash of the simulated artifact. Every ledger and UI item carries `origin: "real" | "simulated"`.
 
+**Website demo mode.** The site is read-only. The landing page replays the newest settled run recorded on the HCS topic, step by step (Match, Quote, Fund, Deliver, Settle), and ends at its receipt. It needs no wallet. Runs are started only by the operator CLI (`pnpm scenario …`); no browser button sends a transaction. Every page shows an explicit state while it loads, when the Mirror Node is unreachable, when the topic is empty, or when a `?id=` is not on the topic. It never substitutes sample figures or another run. Current treasury balances are labelled as read now, separate from the inputs of a past decision.
+
 ## Repo layout
 
 - `packages/core` contains shared types, economics, allocation, guardrails, and the HCS schema.

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CoalitionState, type HcsMessage, type Hex32, type Origin } from "@pact/core";
 import type { HcsEnvelope } from "./hcs";
-import { pickCoalition, toAgents, toCoalition, toEvents, toFeed, toQuotes, toSwapDecision, type PublicAgents } from "./live";
+import { pickCoalition, selectLive, toAgents, toCoalition, toEvents, toFeed, toQuotes, toSwapDecision, type PublicAgents } from "./live";
 
 const t0 = 1_765_000_000_000;
 const tx = `0x${"c".repeat(64)}`;
@@ -48,6 +48,16 @@ describe("live adapters", () => {
     expect(pickCoalition([]).chosen).toBeNull();
   });
 
+  it("never falls back to another run when the requested id is unknown", () => {
+    const events = toEvents([...run(1, { swap: "approved" }), ...run(2, { swap: "none" })]);
+    const missing = pickCoalition(events, { id: `0x${"9".padStart(64, "0")}` });
+    expect(missing.chosen).toBeNull();
+    expect(missing.notFound).toBe(true);
+    expect(missing.all).toHaveLength(2);
+    const upper = pickCoalition(events, { id: `0x${"1".padStart(64, "0")}`.toUpperCase().replace("0X", "0x") });
+    expect(upper.chosen?.coalitionId).toBe(`0x${"1".padStart(64, "0")}`);
+  });
+
   it("builds the coalition and agents from HCS actors and public IDs", () => {
     const { chosen } = pickCoalition(toEvents(run(1, { swap: "approved" })));
     const c = toCoalition(chosen!, PUB);
@@ -88,5 +98,19 @@ describe("live adapters", () => {
     expect(bad.guardrails.checks.find((c) => c.name === "slippage")?.ok).toBe(false);
 
     expect(toSwapDecision(pickCoalition(toEvents(run(1, { swap: "none" }))).chosen!)).toBeNull();
+  });
+
+  it("maps the topic read to honest source states", () => {
+    const base = { topicId: "0.0.1", error: null, updatedAt: 1 };
+    expect(selectLive({ ...base, envelopes: null }, null).status.kind).toBe("loading");
+    expect(selectLive({ ...base, envelopes: null, error: "HTTP 503" }, null).status).toEqual({ kind: "unavailable", reason: "error", detail: "HTTP 503" });
+    expect(selectLive({ ...base, topicId: "", envelopes: null }, null).status).toEqual({ kind: "unavailable", reason: "no-topic" });
+    expect(selectLive({ ...base, envelopes: [] }, null).status.kind).toBe("empty");
+    const missing = selectLive({ ...base, envelopes: run(1, { swap: "approved" }) }, `0x${"9".padStart(64, "0")}`);
+    expect(missing.status.kind).toBe("not-found");
+    expect(missing.coalition).toBeNull();
+    const stale = selectLive({ ...base, envelopes: run(1, { swap: "approved" }), error: "timeout" }, null);
+    expect(stale.status).toMatchObject({ kind: "live", refreshError: "timeout" });
+    expect(stale.coalition).not.toBeNull();
   });
 });
