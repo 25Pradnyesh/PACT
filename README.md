@@ -36,15 +36,16 @@ flowchart LR
   U["Underwriter agent"] -- "collateral + fee" --> E
   E -- "pooled HBAR on execute" --> T["Treasury agent<br/>5 guardrails + AI advisor"]
   T -- "HBAR to USDC" --> S["SaucerSwap V2"]
-  T -- "USDC via HTS" --> P["Supplier<br/>simulated"]
+  T -- "USDC via HTS" --> P["Supplier: PACT Data<br/>pool-log snapshots"]
   P -- "delivery hash" --> E
   B -- "receipts by hash" --> E
   B & U & T & P -- "every decision" --> H["HCS evidence topic"]
-  H -- "Mirror Node" --> W["Read-only website"]
+  H -- "Mirror Node" --> W["Website"]
   E -- "state check" --> W
+  W -- "join: your wallet deposits" --> E
 ```
 
-The operator runs the agents locally. Each agent signs its own transactions. The escrow holds HBAR and enforces the coalition's state transitions. The website reads the public log and escrow state and needs no backend server or database.
+Each agent signs its own transactions. The escrow holds HBAR and enforces the coalition's state transitions. The operator can run the agents locally with `pnpm scenario`, or anyone can start a group buy from the website at `/join`: their own wallet takes the first buyer seat and two buyer agents fill the other two. The website needs no database: the join and advance routes read the escrow state on-chain to decide the next step.
 
 1. Discover the agents through ENS and ensure the treasury and supplier are associated with USDC.
 2. Buyers publish their intents. The supplier fixture quotes each buyer and gives the group a volume quote.
@@ -105,9 +106,9 @@ HCS records each available model proposal as `AI_PROPOSAL`, with the decision, p
 
 ## What is real vs simulated
 
-The supplier is simulated, including its quotes and delivery artifact. Escrow calls, HBAR deposits and collateral, SaucerSwap swaps, HTS USDC payments, and HCS message submissions are real testnet transactions. The on-chain delivery commitment records the hash of the simulated artifact. Every ledger and UI item carries `origin: "real" | "simulated"`.
+Escrow calls, HBAR deposits and collateral, SaucerSwap swaps, HTS USDC payments, HCS message submissions and the delivered data are real testnet records. The supplier, PACT Data, is an agent run by the PACT team and sets its own list prices. It delivers a snapshot of public SaucerSwap WHBAR/USDC pool logs from the Hedera Mirror Node. `DELIVERY_COMMIT` records the query (pool and time window) and the keccak-256 hash of the canonical JSON, so any buyer, or anyone using the site's "Verify delivery" button, can re-fetch the logs and check the hash. Runs recorded before 6 December 2026 delivered a simulated artifact and are labelled that way. Every ledger and UI item carries `origin: "real" | "simulated"`.
 
-**Website demo mode.** The site is read-only. The landing page replays the newest settled run recorded on the HCS topic, step by step (Match, Quote, Fund, Deliver, Settle), and ends at its receipt. It needs no wallet. Runs are started only by the operator CLI (`pnpm scenario …`); no browser button sends a transaction. Every page shows an explicit state while it loads, when the Mirror Node is unreachable, when the topic is empty, or when a `?id=` is not on the topic. It never substitutes sample figures or another run. Current treasury balances are labelled as read now, separate from the inputs of a past decision.
+**Website.** The landing page replays the newest settled run recorded on the HCS topic, step by step (Match, Quote, Fund, Deliver, Settle), and ends at its receipt, with no wallet needed. `/join` starts a real group buy with MetaMask on Hedera testnet: you sign only your own deposit and your receipt, each in its own MetaMask confirmation, and never share a key. `/simulator` runs a made-up purchase through the treasury's real economics and spending limits without sending anything. Every page shows an explicit state while it loads, when the Mirror Node is unreachable, when the topic is empty, or when a `?id=` is not on the topic. It never substitutes sample figures or another run. Current treasury balances are labelled as read now, separate from the inputs of a past decision.
 
 ## Repo layout
 
@@ -144,6 +145,14 @@ pnpm scenario expiry
 pnpm scenario all
 ```
 
+To check the website flow end to end without a browser (it plays the human with the buyer-a key):
+
+```sh
+pnpm --filter @pact/agents web:e2e
+```
+
+To enable `/join` on a deployment, set the agents' `*_ID`, `*_EVM` and `*_KEY` values, `HEDERA_OPERATOR_ID`, `HEDERA_OPERATOR_KEY`, `HCS_TOPIC_ID` and `PACT_ESCROW_ADDRESS` as server environment variables.
+
 Start the read-only site and run the workspace tests.
 
 ```sh
@@ -154,10 +163,11 @@ pnpm -r test
 ## Known limits
 
 - PACT runs on testnets only.
-- The supplier's quotes and delivery artifact are simulated.
+- The supplier is run by the PACT team; its prices are its own list prices, not a market.
 - The contract requires exactly three buyers per coalition.
 - Free-tier Gemini rate limits can lead to a rules-only decision.
-- Only the operator CLI can start a run. The browser is read-only.
+- A web group buy has one human seat; the other two buyers are PACT's agents.
+- If a web run fails after the treasury has taken the pooled HBAR but before it pays the supplier, the refund is manual.
 - If a payout transfer fails (for example a recipient contract refuses HBAR), the escrow credits the amount and the recipient calls `withdraw()`.
 
 ## Links
