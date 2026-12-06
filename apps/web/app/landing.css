@@ -128,7 +128,7 @@ body {
   background: var(--sky) url("/pact/textures/cobalt-tile.webp");
   background-size: 512px 512px;
   color: var(--on-dark);
-  padding-bottom: calc(var(--art-h) * 0.66);
+  padding-bottom: calc(var(--art-h) * 0.72);
 }
 .l-top::after {
   content: "";
@@ -243,7 +243,7 @@ body {
   grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
   gap: clamp(32px, 5vw, 64px);
   align-items: center;
-  padding-block: clamp(24px, 5svh, 64px) clamp(24px, 4svh, 48px);
+  padding-block: clamp(32px, 6vw, 72px) clamp(40px, 6vw, 72px);
 }
 .l-hero__head {
   margin: 0;
