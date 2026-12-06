@@ -10,7 +10,8 @@
     "test": "vitest run --passWithNoTests",
     "typecheck": "tsc --noEmit",
     "abi": "tsx src/gen-abi.ts",
-    "build": "esbuild src/live.ts --bundle --platform=node --format=esm --packages=external --outfile=dist/live.js --log-level=warning"
+    "build": "esbuild src/live.ts --bundle --platform=node --format=esm --packages=external --outfile=dist/live.js --log-level=warning",
+    "web:e2e": "tsx src/web-e2e.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",
