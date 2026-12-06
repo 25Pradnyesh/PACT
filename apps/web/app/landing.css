@@ -48,7 +48,7 @@ body {
 }
 .l-mono {
   font-family: var(--l-mono);
-  font-size: 0.92em;
+  font-size: max(12px, 0.92em);
 }
 .l-sr {
   position: absolute;
@@ -732,12 +732,13 @@ body {
     grid-template-columns: repeat(5, minmax(44px, 1fr));
   }
   .l-step {
+    flex-direction: column;
     justify-content: center;
-    padding: 0;
-    font-size: 0;
-  }
-  .l-step.is-current {
-    font-size: 0;
+    gap: 4px;
+    min-height: 64px;
+    padding: 6px 2px;
+    font-size: 12px;
+    text-align: center;
   }
   .l-step__n {
     font-size: 12px;

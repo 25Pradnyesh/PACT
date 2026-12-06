@@ -20,14 +20,14 @@ const NAV: { href: string; label: string; icon: LucideIcon }[] = [
 
 const short = (evm?: string) => (evm ? `${evm.slice(0, 6)}…${evm.slice(-4)}` : "Hedera testnet");
 
-/** Cobalt rail on desktop, a wrapped top bar on small screens. */
+/** Cobalt rail on desktop; on small screens one row that scrolls sideways. */
 /** Run-specific pages keep the selected coalition, so moving between them never swaps the run. */
 const KEEPS_ID = new Set(["/coalition", "/underwriting", "/activity", "/agents"]);
 
 function NavLinks({ id }: { id: string | null }) {
   const pathname = usePathname();
   return (
-    <nav aria-label="App" className="flex flex-wrap gap-1 lg:mt-10 lg:flex-col lg:gap-1.5">
+    <nav aria-label="App" className="-mx-5 flex w-[calc(100%+2.5rem)] gap-1 overflow-x-auto px-5 pb-1 [scrollbar-width:none] lg:mx-0 lg:mt-10 lg:w-auto lg:flex-col lg:gap-1.5 lg:overflow-visible lg:px-0 lg:pb-0">
       {NAV.map(({ href, label, icon: Icon }) => {
         const active = pathname === href;
         return (
@@ -35,8 +35,9 @@ function NavLinks({ id }: { id: string | null }) {
             key={href}
             href={id && KEEPS_ID.has(href) ? `${href}?id=${id}` : href}
             aria-current={active ? "page" : undefined}
+            ref={active ? (el) => el?.scrollIntoView({ block: "nearest", inline: "center" }) : undefined}
             className={cn(
-              "flex min-h-10 items-center gap-3 rounded-lg px-3 text-[14px] font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-white",
+              "flex min-h-10 shrink-0 items-center gap-3 whitespace-nowrap rounded-lg px-3 text-[14px] font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-inset",
               active ? "bg-brand text-white shadow-sm" : "text-white/85 hover:bg-white/10 hover:text-white",
             )}
           >

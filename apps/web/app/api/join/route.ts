@@ -3,10 +3,15 @@ import { UserError, join, joinOffer } from "@pact/agents/live";
 
 export const maxDuration = 120;
 
+// The offer needs a live swap quote and a balance read (~6 s); reuse it briefly so the page opens fast.
+let cached: { at: number; body: Awaited<ReturnType<typeof joinOffer>> } | null = null;
+const OFFER_TTL_MS = 20_000;
+
 /** The offer, with the user's share at today's live swap price. */
 export async function GET() {
   await connection();
-  return Response.json(await joinOffer(), { headers: { "Cache-Control": "no-store" } });
+  if (!cached || Date.now() - cached.at > OFFER_TTL_MS) cached = { at: Date.now(), body: await joinOffer() };
+  return Response.json(cached.body, { headers: { "Cache-Control": "no-store" } });
 }
 
 /** Open a group buy with the caller's wallet as buyer A. Bots fund only after the user deposits. */
