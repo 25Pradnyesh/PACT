@@ -31,7 +31,7 @@ pnpm monorepo in TypeScript. `contracts/`: PactEscrow in Solidity (Hardhat 3, vi
 
 **Links:**
 - Repo: https://github.com/25Pradnyesh/PACT
-- Live demo: https://pact-rose-two.vercel.app
+- Live demo: https://pact-aiagents.vercel.app
 - HCS topic: https://hashscan.io/testnet/topic/0.0.11737968
 - PactEscrow v2: https://hashscan.io/testnet/contract/0x3a2450c1f37f688e3160ef1399c551f4af44e3a8
 - Video: _paste after upload_
