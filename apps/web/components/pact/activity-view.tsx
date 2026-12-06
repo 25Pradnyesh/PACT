@@ -4,6 +4,7 @@ import { CircleAlert, CircleCheck, CircleSlash, ExternalLink, FileText } from "l
 import { CoalitionState, type HcsMessageType } from "@pact/core";
 import { DataSourceBanner, PactGate } from "@/components/data-source-banner";
 import { PageHeader } from "@/components/pact/page-header";
+import { OutcomeCompare } from "@/components/pact/outcome-compare";
 import { ReceiptPanel } from "@/components/pact/receipt-panel";
 import { Panel, PanelTitle, Pill, Row } from "@/components/pact/ui";
 import { formatHbar, formatUsdc } from "@/lib/format";
@@ -88,6 +89,8 @@ function ActivityBody({ data }: { data: PactRecord }) {
           );
         })}
       </nav>
+
+      <OutcomeCompare coalitions={coalitions} />
 
       <Panel className="mb-5">
         <ReceiptPanel projection={data.projection} topicId={data.status.topicId} escrow={data.evidence.find((e) => e.kind === "contract")?.value ?? null} />

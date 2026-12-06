@@ -1,4 +1,4 @@
-import { CoalitionState, type Coalition, type CoalitionProjection } from "@pact/core";
+import { CoalitionState, type CoalitionProjection } from "@pact/core";
 import type { PillTone } from "../components/pact/ui";
 
 /** Short, readable handle for a 32-byte coalition id: "C-7A9C". */
@@ -53,7 +53,31 @@ export interface CoalitionSummary {
   skuId: string;
   buyers: number;
   netSavingsUsdc: bigint | null;
+  allInUsdc: bigint | null;
+  /** Total lots across INTENT events (1 lot = 1,000 credits). */
+  lots: number;
+  startedAt: number;
+  /** Collateral slashed, from the BREACH event; null when not recorded. */
+  slashedTinybar: bigint | null;
+  /** Deposits refunded, from the EXPIRED event; null when not recorded. */
+  refundedTinybar: bigint | null;
 }
+
+export type OutcomeFilter = "all" | "settled" | "breached" | "expired";
+export const OUTCOME_FILTERS: OutcomeFilter[] = ["all", "settled", "breached", "expired"];
+const FILTER_STATE: Record<Exclude<OutcomeFilter, "all">, CoalitionState> = { settled: CoalitionState.Settled, breached: CoalitionState.Breached, expired: CoalitionState.Expired };
+
+/** Unknown or missing ?outcome= falls back to "all". */
+export const parseOutcome = (v: string | null): OutcomeFilter => (OUTCOME_FILTERS.includes(v as OutcomeFilter) ? (v as OutcomeFilter) : "all");
+
+/** Newest first by recorded start time, optionally limited to one outcome. */
+export function filterRuns(list: CoalitionSummary[], outcome: OutcomeFilter): CoalitionSummary[] {
+  return list.filter((c) => outcome === "all" || c.state === FILTER_STATE[outcome]).sort((a, b) => b.startedAt - a.startedAt);
+}
+
+/** Newest run in the given state (by startedAt), not simply the newest run overall. */
+export const latestInState = (list: CoalitionSummary[], state: CoalitionState): CoalitionSummary | null =>
+  list.filter((c) => c.state === state).sort((a, b) => b.startedAt - a.startedAt)[0] ?? null;
 
 /** Net savings buyers actually got: settled coalitions only (breach and expiry deliver nothing to save on). */
 export function realizedSavings(list: CoalitionSummary[]): { totalUsdc: bigint; settled: number } {
@@ -61,17 +85,20 @@ export function realizedSavings(list: CoalitionSummary[]): { totalUsdc: bigint; 
   return { totalUsdc: settled.reduce((s, c) => s + (c.netSavingsUsdc ?? 0n), 0n), settled: settled.length };
 }
 
-export function summarize(c: Coalition): CoalitionSummary {
-  return { id: c.id, state: c.state, skuId: c.skuId, buyers: c.members.length, netSavingsUsdc: c.economics?.netSavingsUsdc ?? null };
-}
-
 export function summarizeProjection(p: CoalitionProjection): CoalitionSummary {
-  const intent = p.events.find((e) => e.message.type === "INTENT")?.message;
+  const intents = p.events.flatMap((e) => (e.message.type === "INTENT" ? [e.message] : []));
+  const breach = p.events.find((e) => e.message.type === "BREACH")?.message;
+  const expired = p.events.find((e) => e.message.type === "EXPIRED")?.message;
   return {
     id: p.coalitionId,
     state: p.state,
-    skuId: intent?.type === "INTENT" ? intent.data.skuId : "unknown",
-    buyers: p.events.filter((e) => e.message.type === "INTENT").length,
+    skuId: intents[0]?.data.skuId ?? "unknown",
+    buyers: intents.length,
     netSavingsUsdc: p.economics?.netSavingsUsdc ?? null,
+    allInUsdc: p.economics?.coalitionCostUsdc ?? null,
+    lots: intents.reduce((s, m) => s + m.data.lots, 0),
+    startedAt: p.startedAt,
+    slashedTinybar: breach?.type === "BREACH" ? breach.data.slashedTinybar : null,
+    refundedTinybar: expired?.type === "EXPIRED" ? expired.data.refundedTinybar : null,
   };
 }
