@@ -9,7 +9,8 @@
     "scenario": "tsx src/scenario.ts",
     "test": "vitest run --passWithNoTests",
     "typecheck": "tsc --noEmit",
-    "abi": "tsx src/gen-abi.ts"
+    "abi": "tsx src/gen-abi.ts",
+    "build": "esbuild src/live.ts --bundle --platform=node --format=esm --packages=external --outfile=dist/live.js --log-level=warning"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",
@@ -25,5 +26,11 @@
     "tsx": "4.23.15",
     "typescript": "5.9.3",
     "vitest": "4.1.12"
+  },
+  "exports": {
+    "./live": {
+      "types": "./src/live.ts",
+      "default": "./dist/live.js"
+    }
   }
 }
