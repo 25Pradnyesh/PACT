@@ -2,12 +2,13 @@
 
 import { CircleAlert, CircleCheck, CircleSlash, ExternalLink, FileText } from "lucide-react";
 import { CoalitionState, type HcsMessageType } from "@pact/core";
-import { DataSourceBanner } from "@/components/data-source-banner";
+import { DataSourceBanner, PactGate } from "@/components/data-source-banner";
 import { PageHeader } from "@/components/pact/page-header";
+import { ReceiptPanel } from "@/components/pact/receipt-panel";
 import { Panel, PanelTitle, Pill, Row } from "@/components/pact/ui";
 import { formatHbar, formatUsdc } from "@/lib/format";
 import { savingsLabel, shortId } from "@/lib/pact-data";
-import { usePactData } from "@/lib/use-pact-data";
+import type { PactRecord } from "@/lib/use-pact-data";
 import { cn } from "@/lib/utils";
 
 const STEP_LABEL: Record<HcsMessageType, string> = {
@@ -38,27 +39,34 @@ const OUTCOMES = [
   { key: "expiry", label: "Expiry", states: [CoalitionState.Expired] },
 ] as const;
 
+const ACTIVITY_HEADER = <PageHeader title="Settlement & audit" description="Final outcome, payments and the on-chain decision trail." art="execution" />;
+
 export function ActivityView() {
-  const data = usePactData();
+  return <PactGate header={ACTIVITY_HEADER}>{(data) => <ActivityBody data={data} />}</PactGate>;
+}
+
+function ActivityBody({ data }: { data: PactRecord }) {
   const { coalition, quotes, feed, evidence, coalitions } = data;
   const eco = coalition.economics;
   const savings = savingsLabel(coalition.state);
   const group = quotes.find((q) => q.kind === "coalition");
   const lots = group?.lots ?? coalition.members.length;
+  const expiredMsg = data.projection.events.find((e) => e.message.type === "EXPIRED")?.message;
+  const refunded = expiredMsg?.type === "EXPIRED" ? expiredMsg.data.refundedTinybar : null;
   const outcome = OUTCOMES.find((o) => (o.states as readonly CoalitionState[]).includes(coalition.state));
 
   const banner =
     coalition.state === CoalitionState.Breached
       ? { Icon: CircleAlert, tone: "bg-seal/10 text-seal", line: "Breached, collateral paid to buyers", label: "Paid to buyers", value: formatHbar(coalition.collateralTinybar) }
       : coalition.state === CoalitionState.Expired
-        ? { Icon: CircleSlash, tone: "bg-secondary text-ink", line: "Expired, deposits refunded", label: "Refunded", value: "In full" }
+        ? { Icon: CircleSlash, tone: "bg-secondary text-ink", line: "Expired, deposits refunded", label: "Refunded (recorded)", value: refunded !== null ? formatHbar(refunded) : "Pending" }
         : coalition.state === CoalitionState.Settled
           ? { Icon: CircleCheck, tone: "bg-note-soft text-note", line: "Settled, coalition dissolved", label: "Net savings", value: eco ? formatUsdc(eco.netSavingsUsdc) : "None" }
           : { Icon: CircleCheck, tone: "bg-secondary text-ink", line: "In progress", label: "Projected savings", value: eco ? formatUsdc(eco.netSavingsUsdc) : "Pending" };
 
   return (
     <>
-      <PageHeader title="Settlement & audit" description="Final outcome, payments and the on-chain decision trail." art="execution" />
+      {ACTIVITY_HEADER}
       <div className="mb-5">
         <DataSourceBanner status={data.status} />
       </div>
@@ -69,7 +77,6 @@ export function ActivityView() {
           const active = o.key === outcome?.key;
           const cls = cn("-mb-px border-b-2 px-1 pb-2 text-[14px] font-medium outline-none focus-visible:ring-2 focus-visible:ring-ink", active ? "border-brand text-brand-ink" : "border-transparent text-ink");
           const label = `${o.label} (${matches.length})`;
-          // Full load: the data hook reads ?id once on mount.
           return matches[0] && !active ? (
             <a key={o.key} href={`/activity?id=${matches[0].id}`} className={cn(cls, "hover:border-engrave")}>
               {label}
@@ -81,6 +88,10 @@ export function ActivityView() {
           );
         })}
       </nav>
+
+      <Panel className="mb-5">
+        <ReceiptPanel projection={data.projection} topicId={data.status.topicId} escrow={data.evidence.find((e) => e.kind === "contract")?.value ?? null} />
+      </Panel>
 
       <div className="grid gap-5 lg:grid-cols-[1.3fr_1fr]">
         <div className="flex min-w-0 flex-col gap-5">

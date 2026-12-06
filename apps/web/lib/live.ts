@@ -27,16 +27,52 @@ const ZERO: EvmAddress = "0x0000000000000000000000000000000000000000";
 const POLICY = TREASURY_POLICY;
 const GUARDRAIL_ORDER: GuardrailName[] = ["slippage", "quoteAge", "minSavings", "reserve", "amountLimit"];
 
+export interface TopicRead {
+  envelopes: HcsEnvelope[] | null;
+  error: string | null;
+  updatedAt: number;
+  topicId: string;
+}
+
+export interface LiveTopic {
+  status: LiveStatus;
+  coalition: CoalitionProjection | null;
+  all: CoalitionProjection[];
+}
+
+/** Topic read + wanted id → page status and record. A missing id is "not-found", never another run. */
+export function selectLive(read: TopicRead, wantedId: string | null, escrowAddress?: string): LiveTopic {
+  const { envelopes, error, updatedAt, topicId } = read;
+  if (!topicId) return { status: { kind: "unavailable", reason: "no-topic" }, coalition: null, all: [] };
+  if (envelopes === null) {
+    return { status: error ? { kind: "unavailable", reason: "error", detail: error } : { kind: "loading" }, coalition: null, all: [] };
+  }
+  const { all, chosen, notFound } = pickCoalition(toEvents(envelopes), { id: wantedId, escrowAddress, topicId });
+  if (notFound && wantedId) return { status: { kind: "not-found", id: wantedId, topicId }, coalition: null, all };
+  if (!chosen) return { status: { kind: "empty", topicId }, coalition: null, all };
+  return { status: { kind: "live", topicId, coalitions: all.length, updatedAt, ...(error ? { refreshError: error } : {}) }, coalition: chosen, all };
+}
+
 export function toEvents(envelopes: HcsEnvelope[]): ProjectedEvent[] {
   return envelopes.map((e) => ({ seq: e.sequenceNumber, consensusTimestamp: e.consensusTimestamp, message: e.message }));
 }
 
-/** Newest coalition on the topic, or the one asked for by id. */
+/**
+ * The coalition asked for by id, or the newest one when no id is given. An id that is not on the
+ * topic gives `chosen: null, notFound: true`: never a silent fallback to another run.
+ */
 export function pickCoalition(events: ProjectedEvent[], opts: { id?: string | null; escrowAddress?: string; topicId?: string } = {}) {
   const all = listCoalitions(events, { escrowAddress: opts.escrowAddress, topicId: opts.topicId });
-  const chosen = (opts.id && all.find((c) => c.coalitionId === opts.id)) || all[0] || null;
-  return { all, chosen };
+  if (opts.id) {
+    const wanted = opts.id.toLowerCase();
+    const chosen = all.find((c) => c.coalitionId.toLowerCase() === wanted) ?? null;
+    return { all, chosen, notFound: !chosen };
+  }
+  return { all, chosen: all[0] ?? null, notFound: false };
 }
+
+/** The newest settled run: the default record for the public replay. */
+export const newestSettled = (all: CoalitionProjection[]) => all.find((c) => c.state === CoalitionState.Settled) ?? null;
 
 const labelOf = (ens: string) => ens.split(".")[0] ?? ens;
 
@@ -162,10 +198,16 @@ export function toSwapDecision(p: CoalitionProjection): { quote: SwapQuote; guar
 export const RESERVE_FLOOR_TINYBAR = POLICY.reserveFloorTinybar;
 export const USDC_TOKEN_ID = "0.0.5449";
 
-/** Why a page is showing demo data instead of the live topic. */
+/**
+ * Where the page's data stands. Only "live" carries a record; every other state shows no money and
+ * no evidence, so a loading or failed read can never pass off another run (or a fixture) as real.
+ * "live" with refreshError is the stale case: the last good snapshot stays, with its age.
+ */
 export type LiveStatus =
   | { kind: "loading" }
-  | { kind: "live"; topicId: string; coalitions: number }
-  | { kind: "demo"; reason: "no-topic" | "no-runs" | "error" | "no-swap"; detail?: string };
+  | { kind: "live"; topicId: string; coalitions: number; updatedAt: number; refreshError?: string }
+  | { kind: "unavailable"; reason: "no-topic" | "error"; detail?: string }
+  | { kind: "empty"; topicId: string }
+  | { kind: "not-found"; id: string; topicId: string };
 
 export const isTerminal = (s: CoalitionState) => s === CoalitionState.Settled || s === CoalitionState.Breached || s === CoalitionState.Expired;
