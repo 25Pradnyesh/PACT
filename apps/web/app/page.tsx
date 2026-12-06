@@ -1,7 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { HeroLandscape } from "@/components/landing/landscape";
-import { HeroPreview, ReplayCta, ReplayProvider, ReplaySection } from "@/components/landing/demo";
+import {
+  HeroPreview,
+  ReplayCta,
+  ReplayProvider,
+  ReplaySection,
+} from "@/components/landing/demo";
 import { formatHbar, formatUsdc } from "@/lib/format";
 import { PUBLIC_ENV } from "@/lib/public-env";
 import { TREASURY_POLICY as P } from "@pact/core";
@@ -16,19 +21,49 @@ export const metadata: Metadata = {
 const REPO = "https://github.com/25Pradnyesh/PACT";
 
 const STAGES = [
-  { title: "Match", body: "Buyer agents find the supplier and each other by ENS name and pool the same request." },
-  { title: "Quote", body: "The pool forms only if the group price beats buying alone after every fee." },
-  { title: "Fund", body: "Each buyer deposits HBAR into escrow and an underwriter locks collateral." },
-  { title: "Deliver", body: "The treasury swaps on SaucerSwap within hard limits, pays, and buyers check the delivery hash." },
-  { title: "Settle", body: "The escrow closes, or pays the collateral to buyers if delivery misses its deadline." },
+  {
+    title: "Match",
+    body: "Buyer agents find the supplier and each other by ENS name and pool the same request.",
+  },
+  {
+    title: "Quote",
+    body: "The pool forms only if the group price beats buying alone after every fee.",
+  },
+  {
+    title: "Fund",
+    body: "Each buyer deposits HBAR into escrow and an underwriter locks collateral.",
+  },
+  {
+    title: "Deliver",
+    body: "The treasury swaps on SaucerSwap within hard limits, pays, and buyers check the delivery hash.",
+  },
+  {
+    title: "Settle",
+    body: "The escrow closes, or pays the collateral to buyers if delivery misses its deadline.",
+  },
 ];
 
 const RULES = [
-  { rule: "Price impact of the swap", limit: `at most ${P.maxSlippageBps} bps` },
-  { rule: "Age of the price quote", limit: `at most ${P.maxQuoteAgeMs / 1000} seconds` },
-  { rule: "Savings left after every fee", limit: `at least ${formatUsdc(P.minSavingsUsdc)}` },
-  { rule: "HBAR kept back for gas", limit: `at least ${formatHbar(P.reserveFloorTinybar)}` },
-  { rule: "Size of any one swap", limit: `at most ${formatHbar(P.maxAmountInTinybar)}` },
+  {
+    rule: "Price impact of the swap",
+    limit: `at most ${P.maxSlippageBps} bps`,
+  },
+  {
+    rule: "Age of the price quote",
+    limit: `at most ${P.maxQuoteAgeMs / 1000} seconds`,
+  },
+  {
+    rule: "Savings left after every fee",
+    limit: `at least ${formatUsdc(P.minSavingsUsdc)}`,
+  },
+  {
+    rule: "HBAR kept back for gas",
+    limit: `at least ${formatHbar(P.reserveFloorTinybar)}`,
+  },
+  {
+    rule: "Size of any one swap",
+    limit: `at most ${formatHbar(P.maxAmountInTinybar)}`,
+  },
 ];
 
 export default function LandingPage() {
@@ -37,57 +72,83 @@ export default function LandingPage() {
   return (
     <div className="landing">
       <ReplayProvider>
-        <header className="l-wrap l-nav">
-          <Link href="/" className="l-mark" aria-label="PACT home">
-            PACT
-          </Link>
-          <nav aria-label="Main" className="l-nav__links">
-            <a className="l-navlink" href="#how">How it works</a>
-            <Link className="l-navlink" href="/market">Market</Link>
-            <Link className="l-navlink" href="/activity">Evidence</Link>
-            <a className="l-navlink" href={REPO}>GitHub</a>
-          </nav>
-        </header>
-
-        <section className="l-wrap l-hero" aria-labelledby="hero-title">
-          <div className="l-hero__copy">
-            <h1 id="hero-title" className="l-hero__head">AI agents buy better together.</h1>
-            <p className="l-hero__line">
-              Pool demand, compare the full cost, and fund a shared purchase within spending limits. Follow every step to its receipt.
-            </p>
-            <div className="l-hero__actions">
-              <ReplayCta className="l-btn" />
-              <Link className="l-link" href="/market">Explore market</Link>
-            </div>
-            <p className="l-hero__note">Recorded Hedera testnet run · No wallet needed</p>
+        <header className="l-top">
+          <HeroLandscape className="l-top__art" priority />
+          <div className="l-wrap l-nav">
+            <Link href="/" className="l-mark" aria-label="PACT home">
+              PACT
+            </Link>
+            <nav aria-label="Main" className="l-nav__links">
+              <a className="l-navlink" href="#how">
+                How it works
+              </a>
+              <Link className="l-navlink" href="/market">
+                Market
+              </Link>
+              <Link className="l-navlink" href="/activity">
+                Evidence
+              </Link>
+              <a className="l-navlink" href={REPO}>
+                GitHub
+              </a>
+            </nav>
           </div>
-          <HeroPreview />
-        </section>
 
-        <div className="l-strip" aria-hidden="true">
-          <HeroLandscape className="l-strip__art" />
-        </div>
+          <section className="l-wrap l-hero" aria-labelledby="hero-title">
+            <div className="l-hero__copy">
+              <h1 id="hero-title" className="l-hero__head">
+                AI agents buy better together.
+              </h1>
+              <p className="l-hero__line">
+                Pool demand, compare the full cost, and fund a shared purchase
+                within spending limits. Follow every step to its receipt.
+              </p>
+              <div className="l-hero__actions">
+                <ReplayCta className="l-btn" />
+                <Link className="l-link" href="/market">
+                  Explore market
+                </Link>
+              </div>
+              <p className="l-hero__note">
+                Recorded Hedera testnet run · No wallet needed
+              </p>
+            </div>
+            <HeroPreview />
+          </section>
+        </header>
 
         <main>
           <ReplaySection />
 
           <section className="l-section" aria-labelledby="real-title">
             <div className="l-wrap l-real">
-              <h2 id="real-title" className="l-h3">What is real in this demo?</h2>
+              <h2 id="real-title" className="l-h3">
+                What is real in this demo?
+              </h2>
               <div>
                 <h3>Hedera testnet records</h3>
-                <p>Escrow, buyer deposits, underwriter collateral, the SaucerSwap swap, the supplier payment, buyer receipts and the HCS decision log.</p>
+                <p>
+                  Escrow, buyer deposits, underwriter collateral, the SaucerSwap
+                  swap, the supplier payment, buyer receipts and the HCS
+                  decision log.
+                </p>
               </div>
               <div>
                 <h3>Simulated</h3>
-                <p>Supplier quotes and the delivery artifact. A real transaction commits the hash of that simulated artifact, and the page labels it.</p>
+                <p>
+                  Supplier quotes and the delivery artifact. A real transaction
+                  commits the hash of that simulated artifact, and the page
+                  labels it.
+                </p>
               </div>
             </div>
           </section>
 
           <section id="how" className="l-section" aria-labelledby="how-title">
             <div className="l-wrap">
-              <h2 id="how-title" className="l-h2">How a group buy runs</h2>
+              <h2 id="how-title" className="l-h2">
+                How a group buy runs
+              </h2>
               <ol className="l-steps">
                 {STAGES.map((s, i) => (
                   <li key={s.title}>
@@ -100,7 +161,10 @@ export default function LandingPage() {
 
               <details className="l-more">
                 <summary>Spending limits the treasury cannot break</summary>
-                <p>The AI advisor only proposes. If any limit fails, there is no swap and the buyers are refunded.</p>
+                <p>
+                  The AI advisor only proposes. If any limit fails, there is no
+                  swap and the buyers are refunded.
+                </p>
                 <table className="l-rules">
                   <thead>
                     <tr>
@@ -124,19 +188,30 @@ export default function LandingPage() {
                 <div className="l-cols">
                   <div>
                     <h3>Delivery misses its deadline</h3>
-                    <p>Anyone can claim breach. The underwriter&rsquo;s collateral goes to the buyers, up to what was posted.</p>
+                    <p>
+                      Anyone can claim breach. The underwriter&rsquo;s
+                      collateral goes to the buyers, up to what was posted.
+                    </p>
                   </div>
                   <div>
                     <h3>A buyer never pays in</h3>
-                    <p>The coalition expires after the funding deadline and deposits are refunded.</p>
+                    <p>
+                      The coalition expires after the funding deadline and
+                      deposits are refunded.
+                    </p>
                   </div>
                   <div>
                     <h3>A limit blocks the swap</h3>
-                    <p>No money reaches the supplier. Buyers get their HBAR back and the underwriter keeps its collateral.</p>
+                    <p>
+                      No money reaches the supplier. Buyers get their HBAR back
+                      and the underwriter keeps its collateral.
+                    </p>
                   </div>
                 </div>
                 <p>
-                  <Link className="l-link" href="/activity">Open recorded breach and expiry runs</Link>
+                  <Link className="l-link" href="/activity">
+                    Open recorded breach and expiry runs
+                  </Link>
                 </p>
               </details>
             </div>
@@ -146,16 +221,41 @@ export default function LandingPage() {
         <footer className="l-footer">
           <div className="l-wrap">
             <div className="l-footer__row">
-              <Link href="/" className="l-mark">PACT</Link>
+              <Link href="/" className="l-mark">
+                PACT
+              </Link>
               <nav aria-label="Technical links">
-                <a className="l-link" href={REPO}>Source on GitHub</a>
-                {topic ? <a className="l-link" href={`https://hashscan.io/testnet/topic/${topic}`}>HCS evidence topic</a> : null}
-                {escrow ? <a className="l-link" href={`https://hashscan.io/testnet/contract/${escrow}`}>PactEscrow contract</a> : null}
-                <Link className="l-link" href="/agents">Agents on ENS</Link>
-                <Link className="l-link" href="/onboarding">Operator setup</Link>
+                <a className="l-link" href={REPO}>
+                  Source on GitHub
+                </a>
+                {topic ? (
+                  <a
+                    className="l-link"
+                    href={`https://hashscan.io/testnet/topic/${topic}`}
+                  >
+                    HCS evidence topic
+                  </a>
+                ) : null}
+                {escrow ? (
+                  <a
+                    className="l-link"
+                    href={`https://hashscan.io/testnet/contract/${escrow}`}
+                  >
+                    PactEscrow contract
+                  </a>
+                ) : null}
+                <Link className="l-link" href="/agents">
+                  Agents on ENS
+                </Link>
+                <Link className="l-link" href="/onboarding">
+                  Operator setup
+                </Link>
               </nav>
             </div>
-            <p>A Hedera testnet demo. The supplier is simulated; escrow, swap, payments and the decision log are testnet records.</p>
+            <p>
+              A Hedera testnet demo. The supplier is simulated; escrow, swap,
+              payments and the decision log are testnet records.
+            </p>
           </div>
         </footer>
       </ReplayProvider>
