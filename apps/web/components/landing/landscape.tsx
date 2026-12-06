@@ -10,7 +10,6 @@ export function HeroLandscape({ className, priority = false }: { className?: str
       sizes="100vw"
       alt=""
       priority={priority}
-      quality={90}
       className={className}
     />
   );
