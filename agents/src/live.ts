@@ -76,8 +76,9 @@ export async function join(addressRaw: string) {
   const user = getAddress(addressRaw);
   const bots = [evm("BUYER_B"), evm("BUYER_C"), evm("TREASURY"), evm("SUPPLIER"), evm("UNDERWRITER")];
   if (bots.includes(user)) throw new UserError("That address belongs to a PACT agent");
+  let balance: bigint;
   try {
-    await mirrorAccount(user, 2);
+    balance = BigInt((await mirrorAccount(user, 2)).balance.balance);
   } catch {
     throw new UserError("This address has no Hedera testnet account yet. Get free test HBAR from portal.hedera.com/faucet first.");
   }
@@ -98,6 +99,8 @@ export async function join(addressRaw: string) {
 
   const totalTinybar = exposure + offer.feeTinybar;
   const shares = allocate(totalTinybar, baselines.map((b) => b.priceUsdc));
+  // Opening a group costs the operator gas and HCS fees, so only open one the wallet can actually fund.
+  if (balance < shares[0]! + TINYBAR_PER_HBAR) throw new UserError(`Your wallet needs at least ${Number(shares[0]! + TINYBAR_PER_HBAR) / 1e8} test HBAR (your share plus about 1 HBAR for fees). Get more from portal.hedera.com/faucet.`);
   const now = await chainNow();
   const fundingDeadline = now + FUNDING_SEC;
   const deliveryDeadline = now + DELIVERY_SEC;
