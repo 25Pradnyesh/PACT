@@ -22,6 +22,7 @@ function Money({ v, unit, muted }: { v: bigint | null; unit: "usdc" | "hbar"; mu
 /** Settlement receipt for one coalition: outcome, cost waterfall, buyers, transactions, export. */
 export function ReceiptPanel({ projection, topicId, escrow }: { projection: CoalitionProjection; topicId: string; escrow: string | null }) {
   const r = receiptOf(projection);
+  const simulatedSupplier = projection.events.some((e) => e.message.type === "COALITION_QUOTE" && e.message.origin === "simulated");
   const [copied, setCopied] = useState<string | null>(null);
 
   const auditUrl = () => `${location.origin}/activity?id=${r.coalitionId}`;
@@ -72,7 +73,7 @@ export function ReceiptPanel({ projection, topicId, escrow }: { projection: Coal
           <dd><Money v={r.baselineUsdc} unit="usdc" /></dd>
         </div>
         <div className="flex justify-between gap-4 py-2.5">
-          <dt>Supplier group price <span className="text-[13px] text-ink-muted">(simulated supplier)</span></dt>
+          <dt>Supplier group price {simulatedSupplier ? <span className="text-[13px] text-ink-muted">(simulated supplier)</span> : null}</dt>
           <dd><Money v={r.supplierUsdc} unit="usdc" /></dd>
         </div>
         <div className="flex justify-between gap-4 py-2.5">

@@ -122,8 +122,8 @@ export async function join(addressRaw: string) {
   try {
     await Promise.all(actors.map((a) => log.publish({ ...base(coalitionId, a), type: "INTENT", data: { skuId: SKU.id, lots: 1, maxBudgetUsdc: "12000000" } })));
     await Promise.all([
-      ...baselines.map((b, i) => log.publish({ ...base(coalitionId, SUPPLIER_ENS, "simulated"), type: "BASELINE_QUOTE", data: { quoteId: b.id, forBuyer: actors[i]!, priceUsdc: b.priceUsdc.toString(), expiresAt: b.expiresAt } })),
-      log.publish({ ...base(coalitionId, SUPPLIER_ENS, "simulated"), type: "COALITION_QUOTE", data: { quoteId: cq.id, lots: 3, priceUsdc: cq.priceUsdc.toString(), expiresAt: cq.expiresAt } }),
+      ...baselines.map((b, i) => log.publish({ ...base(coalitionId, SUPPLIER_ENS, b.origin), type: "BASELINE_QUOTE", data: { quoteId: b.id, forBuyer: actors[i]!, priceUsdc: b.priceUsdc.toString(), expiresAt: b.expiresAt } })),
+      log.publish({ ...base(coalitionId, SUPPLIER_ENS, cq.origin), type: "COALITION_QUOTE", data: { quoteId: cq.id, lots: 3, priceUsdc: cq.priceUsdc.toString(), expiresAt: cq.expiresAt } }),
     ]);
     await log.publish({
       ...base(coalitionId, ORCH),

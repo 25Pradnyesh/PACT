@@ -110,7 +110,7 @@ export function toAgents(p: CoalitionProjection, publicAgents: PublicAgents): Ag
 }
 
 export function toCoalition(p: CoalitionProjection, publicAgents: PublicAgents): Coalition {
-  const evmOf = (ens: string | null) => ((ens && publicAgents[labelOf(ens)]?.evm) as EvmAddress | undefined) ?? ZERO;
+  const evmOf = (ens: string | null) => (ens && /^0x[0-9a-fA-F]{40}$/.test(ens) ? (ens as EvmAddress) : ((ens && publicAgents[labelOf(ens)]?.evm) as EvmAddress | undefined) ?? ZERO); // web runs: buyer A is a wallet
   const buyers = p.events.filter((e) => e.message.type === "INTENT").map((e) => e.message.actor);
   const created = p.events.find((e) => e.message.type === "COALITION_CREATED")?.message;
   const intent = p.events.find((e) => e.message.type === "INTENT")?.message;

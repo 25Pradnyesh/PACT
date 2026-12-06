@@ -7,7 +7,7 @@ import { ReceiptPanel } from "@/components/pact/receipt-panel";
 import { formatUsdc } from "@/lib/format";
 import { newestSettled, type LiveStatus } from "@/lib/live";
 import { shortId } from "@/lib/pact-data";
-import { replayStages, type Stage } from "@/lib/replay";
+import { nice, replayStages, type Stage } from "@/lib/replay";
 import { useRecordedTopic } from "@/lib/use-live-coalition";
 
 const STEP_MS = 3200;
@@ -97,6 +97,7 @@ export function HeroPreview() {
   const intents = run ? run.events.map((e) => e.message).filter((m) => m.type === "INTENT") : [];
   const econ = run?.economics ?? null;
   const groupPrice = run?.coalitionQuoteUsdc ?? null;
+  const simulatedSupplier = run ? run.events.some((e) => e.message.type === "COALITION_QUOTE" && e.message.origin === "simulated") : false;
   const loading = !run && (status.kind === "loading" || status.kind === "live");
   const rows = intents.length ? intents : null;
   const lots = rows ? rows.reduce((s, m) => s + (m.type === "INTENT" ? m.data.lots : 0), 0) : 3;
@@ -117,7 +118,7 @@ export function HeroPreview() {
       <ol className="l-preview__buyers" aria-label="Buyer requests">
         {(rows ?? [0, 1, 2]).map((m, i) => (
           <li key={i} className={loading ? "l-skel" : undefined}>
-            <span>{typeof m === "object" ? `Buyer ${m.actor.split(".")[0]!.slice(6).toUpperCase()}` : `Buyer ${"ABC"[i]}`}</span>
+            <span>{typeof m === "object" ? nice(m.actor) : `Buyer ${"ABC"[i]}`}</span>
             <span className="l-mono">{typeof m === "object" && m.type === "INTENT" ? `${(m.data.lots * 1000).toLocaleString("en-US")} credits` : "1,000 credits"}</span>
           </li>
         ))}
@@ -131,7 +132,7 @@ export function HeroPreview() {
             <dd>{econ ? formatUsdc(econ.baselineTotalUsdc) : "—"}</dd>
           </div>
           <div>
-            <dt>Group price (simulated supplier)</dt>
+            <dt>Group price{simulatedSupplier ? " (simulated supplier)" : ""}</dt>
             <dd>{groupPrice !== null ? formatUsdc(groupPrice) : "—"}</dd>
           </div>
           <div>
