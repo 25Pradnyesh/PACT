@@ -26,6 +26,7 @@ import {
   readChainId,
   secondsLeft,
   sendConfirmReceipt,
+  disconnect,
   hashDeliveryLocally,
   sendDeposit,
   stageProgress,
@@ -209,6 +210,13 @@ export function JoinView() {
     } catch (e) {
       setWalletError(classifyTxError(e).message);
     }
+  }
+
+  async function onDisconnect() {
+    if (provider) await disconnect(provider);
+    setAddress(null);
+    setBalance(null);
+    setWalletError(null);
   }
 
   async function onSwitch() {
@@ -416,11 +424,16 @@ export function JoinView() {
                 <Row label="Network" value={rightNetwork ? <Pill tone="green">Hedera testnet</Pill> : <Pill tone="amber">Wrong network</Pill>} />
                 <Row label="Balance" value={balance === null ? "Reading…" : formatHbar(balance, 4)} />
               </dl>
-              {!rightNetwork ? (
-                <button type="button" className={cn(PRIMARY, "mt-3")} onClick={onSwitch}>
-                  Switch to Hedera testnet
+              <div className="mt-3 flex flex-wrap gap-3">
+                {!rightNetwork ? (
+                  <button type="button" className={PRIMARY} onClick={onSwitch}>
+                    Switch to Hedera testnet
+                  </button>
+                ) : null}
+                <button type="button" className={cn(BTN, "border border-engrave text-ink hover:bg-secondary")} onClick={() => void onDisconnect()} disabled={locked}>
+                  Disconnect wallet
                 </button>
-              ) : null}
+              </div>
               {wrongAccount && session ? (
                 <p role="alert" className="mt-3 text-[14px] text-seal">
                   This purchase belongs to {truncateHex(session.address)}. Switch MetaMask to that account to continue.
