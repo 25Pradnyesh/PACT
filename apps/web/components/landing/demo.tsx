@@ -117,7 +117,7 @@ export function HeroPreview() {
       <ol className="l-preview__buyers" aria-label="Buyer requests">
         {(rows ?? [0, 1, 2]).map((m, i) => (
           <li key={i} className={loading ? "l-skel" : undefined}>
-            <span>{typeof m === "object" ? nice(m.actor) : `Buyer ${"ABC"[i]}`}</span>
+            <span>{typeof m === "object" ? nice(m.actor).replace(/^Wallet /, "") : `Buyer ${"ABC"[i]}`}</span>
             <span className="l-mono">{typeof m === "object" && m.type === "INTENT" ? `${(m.data.lots * 1000).toLocaleString("en-US")} credits` : "1,000 credits"}</span>
           </li>
         ))}
@@ -128,24 +128,29 @@ export function HeroPreview() {
         <dl>
           <div>
             <dt>Buying alone</dt>
-            <dd>{econ ? formatUsdc(econ.baselineTotalUsdc) : "—"}</dd>
+            <dd>{econ ? formatUsdc(econ.baselineTotalUsdc) : <Pending loading={loading} />}</dd>
           </div>
           <div>
             <dt>Group price{simulatedSupplier ? " (simulated supplier)" : ""}</dt>
-            <dd>{groupPrice !== null ? formatUsdc(groupPrice) : "—"}</dd>
+            <dd>{groupPrice !== null ? formatUsdc(groupPrice) : <Pending loading={loading} />}</dd>
           </div>
           <div>
             <dt>All-in, with fees, swap and gas</dt>
-            <dd>{econ ? formatUsdc(econ.coalitionCostUsdc) : "—"}</dd>
+            <dd>{econ ? formatUsdc(econ.coalitionCostUsdc) : <Pending loading={loading} />}</dd>
           </div>
           <div className="l-preview__saved">
             <dt>Saved together</dt>
-            <dd>{econ ? formatUsdc(econ.netSavingsUsdc) : "—"}</dd>
+            <dd>{econ ? formatUsdc(econ.netSavingsUsdc) : <Pending loading={loading} />}</dd>
           </div>
         </dl>
       </div>
     </figure>
   );
+}
+
+/** While the run loads, a quiet bar instead of a dash; a dash only when it failed. */
+function Pending({ loading }: { loading: boolean }) {
+  return loading ? <span className="l-skel-bar" aria-label="Loading" /> : <>—</>;
 }
 
 function StageBody({ stage }: { stage: Stage }) {

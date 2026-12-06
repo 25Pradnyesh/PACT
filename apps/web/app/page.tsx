@@ -91,8 +91,8 @@ export default function LandingPage() {
               <a className="l-navlink" href={REPO}>
                 GitHub
               </a>
-              <Link className="l-btn l-btn--nav" href="/join">
-                Join a group buy
+              <Link className="l-navlink l-navlink--strong" href="/join">
+                Join
               </Link>
             </nav>
           </div>
@@ -113,7 +113,7 @@ export default function LandingPage() {
                 <ReplayCta className="l-btn l-btn--quiet" />
               </div>
               <p className="l-hero__note">
-                Join with MetaMask on Hedera testnet, or watch a recorded run with no wallet.
+                MetaMask on Hedera testnet, or replay with no wallet.
               </p>
             </div>
             <HeroPreview />
