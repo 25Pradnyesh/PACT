@@ -196,6 +196,9 @@ body {
   outline-color: var(--on-dark);
 }
 .l-top .l-preview {
+  max-width: 400px;
+  justify-self: end;
+  width: 100%;
   color: var(--l-ink);
   box-shadow: 0 18px 50px rgb(2 30 110 / 0.35);
 }
@@ -285,15 +288,15 @@ body {
 /* Purchase diagram */
 .l-preview {
   margin: 0;
-  padding: 20px;
+  padding: 16px;
   border: 1px solid var(--l-line);
   border-radius: 16px;
   background: var(--l-surface);
 }
 .l-preview__cap {
-  margin-bottom: 14px;
+  margin-bottom: 12px;
   color: var(--l-muted);
-  font-size: 13px;
+  font-size: 12px;
 }
 .l-preview__buyers {
   display: grid;
@@ -306,11 +309,11 @@ body {
 .l-preview__buyers li {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding: 10px 12px;
+  gap: 1.75px;
+  padding: 8px 10px;
   border: 1px solid var(--l-line);
   border-radius: 10px;
-  font-size: 14px;
+  font-size: 12px;
 }
 .l-preview__buyers li span:first-child {
   white-space: nowrap;
@@ -322,7 +325,7 @@ body {
   font-size: 12px;
 }
 .l-preview__join {
-  height: 28px;
+  height: 23px;
   margin-inline: 16%;
   border: 1.5px solid var(--l-line);
   border-top: 0;
@@ -340,7 +343,7 @@ body {
 }
 .l-preview__order {
   margin-top: 14px;
-  padding: 16px 18px 14px;
+  padding: 13px 15px 12px;
   border-radius: 14px;
   background: var(--l-paper);
   border: 1px solid var(--l-line);
@@ -354,7 +357,7 @@ body {
 .l-preview__order-head p {
   margin: 0;
   font-family: var(--l-display);
-  font-size: 20px;
+  font-size: 16px;
   font-weight: 600;
 }
 .l-preview__pill {
@@ -366,16 +369,16 @@ body {
   font-weight: 600;
 }
 .l-preview__order-sub {
-  margin: 2px 0 10px;
-  padding-bottom: 10px;
+  margin: 2px 0 8px;
+  padding-bottom: 8px;
   border-bottom: 1.5px dashed var(--l-line);
   color: var(--l-muted);
-  font-size: 13px;
+  font-size: 12px;
 }
 .l-preview__pct {
   margin: 2px 0 0;
   color: var(--hill);
-  font-size: 13px;
+  font-size: 12px;
   text-align: right;
 }
 .l-preview__who {
@@ -394,9 +397,9 @@ body {
 .l-preview dl div {
   display: flex;
   justify-content: space-between;
-  gap: 12px;
-  padding-block: 5px;
-  font-size: 14px;
+  gap: 10px;
+  padding-block: 4px;
+  font-size: 12px;
 }
 .l-preview dt {
   color: var(--l-muted);
@@ -422,7 +425,7 @@ body {
 }
 .l-preview__saved dd {
   font-family: var(--l-display);
-  font-size: clamp(26px, 2.4vw, 32px);
+  font-size: clamp(22px, 2vw, 27px);
   line-height: 1;
 }
 .l-skel-bar {
