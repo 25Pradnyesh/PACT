@@ -162,6 +162,11 @@ body {
 .l-top .l-hero__note {
   color: color-mix(in srgb, var(--on-dark) 86%, transparent);
 }
+/* On wide screens the note can run onto the snowy peak; keep it readable there. */
+.l-top .l-hero__note {
+  color: var(--on-dark);
+  text-shadow: 0 1px 2px rgb(2 30 110 / 0.9), 0 0 12px rgb(2 30 110 / 0.7);
+}
 .l-top .l-btn {
   background: var(--signal);
 }
