@@ -3,14 +3,15 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
+    "dev": "pnpm --filter @pact/agents build && next dev",
+    "build": "pnpm --filter @pact/agents build && next build",
     "start": "next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run"
   },
   "dependencies": {
+    "@pact/agents": "workspace:*",
     "@pact/core": "workspace:*",
     "cn": "^0.5.2",
     "lucide-react": "^1.87.0",

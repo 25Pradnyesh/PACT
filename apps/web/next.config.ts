@@ -24,8 +24,24 @@ function rootPublicEnv(): Record<string, string> {
   return out;
 }
 
+/**
+ * Local dev only: the group-buy API routes need the agents' server keys from the root .env. They go into
+ * process.env of the server process (never `env` below, which would inline them into the bundle).
+ * On Vercel the root .env does not exist and the keys come from the project's environment variables.
+ */
+function loadRootServerEnv() {
+  const file = resolve(process.cwd(), "../../.env");
+  if (!existsSync(file)) return;
+  for (const raw of readFileSync(file, "utf8").split(/\r?\n/)) {
+    const m = raw.match(/^([A-Z0-9_]+)=([^#]*)/);
+    if (m && !process.env[m[1]] && m[2].trim()) process.env[m[1]] = m[2].trim();
+  }
+}
+loadRootServerEnv();
+
 const nextConfig: NextConfig = {
-  transpilePackages: ["@pact/core"],
+  transpilePackages: ["@pact/core", "@pact/agents"],
+  serverExternalPackages: ["@hashgraph/sdk"],
   cacheComponents: true,
   partialPrefetching: true,
   env: rootPublicEnv(),

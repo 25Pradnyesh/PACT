@@ -209,6 +209,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@pact/agents':
+        specifier: workspace:*
+        version: link:../../agents
       '@pact/core':
         specifier: workspace:*
         version: link:../../packages/core
