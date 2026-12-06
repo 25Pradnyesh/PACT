@@ -253,8 +253,9 @@ export default function LandingPage() {
               </nav>
             </div>
             <p>
-              A Hedera testnet demo. The supplier is simulated; escrow, swap,
-              payments and the decision log are testnet records.
+              Runs on Hedera testnet with test tokens. Only the supplier is
+              simulated; escrow, deposits, the swap, payments and the decision
+              log are real testnet transactions.
             </p>
           </div>
         </footer>
