@@ -369,6 +369,9 @@ export function JoinView() {
                 <Row label="Buyers needed" value={info.buyersNeeded} />
                 <Row label="Funding window" value={`${Math.round(info.fundingWindowSec / 60)} min`} />
               </dl>
+              <p className="mt-2 text-[13px] text-ink-muted">
+                Fixed for this group: your third of the {formatUsdc(info.product.groupPricePerLotUsdc * BigInt(info.buyersNeeded))} group price, converted to HBAR at the live SaucerSwap rate, plus your part of the underwriter fee. The escrow only accepts this exact amount.
+              </p>
               <ul className="mt-3 list-disc space-y-1 pl-5 text-[14px] text-ink-muted">
                 <li>You take one seat. The other two are filled by PACT&apos;s own buyer agents, not by other people.</li>
                 <li>If the group is not fully funded and underwritten before the deadline, the escrow refunds your deposit after the deadline.</li>
@@ -381,7 +384,8 @@ export function JoinView() {
           )}
         </Panel>
 
-        <Panel aria-labelledby="join-wallet" className="order-first">
+        <div className="order-first flex flex-col gap-5">
+        <Panel aria-labelledby="join-wallet">
           <PanelTitle>
             <span id="join-wallet">Your wallet</span>
           </PanelTitle>
@@ -428,14 +432,9 @@ export function JoinView() {
             <p role="alert" className="mt-3 text-[14px] text-seal">{walletError}</p>
           ) : null}
         </Panel>
-      </div>
-
-      <div aria-live="polite" className="sr-only">
-        {txStatusLine}
-      </div>
 
       {!deposited && info && address ? (
-        <Panel aria-labelledby="join-review" className="mt-5">
+        <Panel aria-labelledby="join-review">
           <PanelTitle>
             <span id="join-review">Review and deposit</span>
           </PanelTitle>
@@ -471,7 +470,7 @@ export function JoinView() {
       ) : null}
 
       {session && adv && deposited ? (
-        <Panel aria-labelledby="join-track" className="mt-5">
+        <Panel aria-labelledby="join-track">
           <PanelTitle
             action={
               <span className="flex flex-wrap gap-x-4">
@@ -545,6 +544,12 @@ export function JoinView() {
           <TxNote tx={tx} line={txStatusLine} onRecheck={onRecheckTx} />
         </Panel>
       ) : null}
+        </div>
+      </div>
+
+      <div aria-live="polite" className="sr-only">
+        {txStatusLine}
+      </div>
 
       {session && !adv && !advError ? (
         <p role="status" className="mt-5 text-[14px] text-ink-muted">Checking your purchase…</p>
