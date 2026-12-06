@@ -120,6 +120,7 @@ export function JoinView() {
   const [snap, setSnap] = useState<EscrowSnapshot | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const busy = useRef(false);
+  const attempt = useRef(0); // bumped when a wallet prompt is abandoned, so its late answer cannot overwrite newer state
   const trackRef = useRef<HTMLDivElement>(null);
   const scrollToTrack = useRef(false);
 
@@ -245,24 +246,41 @@ export function JoinView() {
   async function sign(what: string, run: (onSent: (h: Hex) => void) => Promise<Hex>, onSent: (h: Hex) => void, after: () => void) {
     if (busy.current) return;
     busy.current = true;
+    const id = ++attempt.current;
     let sent: Hex | null = null;
     setTx({ kind: "signing", what });
     try {
       await run((h) => {
         sent = h;
-        onSent(h);
+        onSent(h); // a hash is a real transaction: always record it, even for an abandoned prompt
         setTx({ kind: "pending", hash: h });
       });
+      if (id !== attempt.current && !sent) return;
       setTx({ kind: "idle" });
       after();
     } catch (e) {
+      if (id !== attempt.current && !sent) return; // the prompt was already stopped; ignore its late rejection
       const c = classifyTxError(e);
       if (sent) setTx({ kind: "unknown", hash: sent, message: c.message });
       else setTx({ kind: "error", err: c.kind, message: c.message });
     } finally {
-      busy.current = false;
+      if (id === attempt.current) busy.current = false;
     }
   }
+
+  // Leaving the page while MetaMask waits stops the request here, so nothing proceeds unseen.
+  const waitingOnWallet = tx.kind === "signing" && tx.what.includes("MetaMask");
+  useEffect(() => {
+    if (!waitingOnWallet) return;
+    const onHide = () => {
+      if (document.visibilityState !== "hidden") return;
+      attempt.current++;
+      busy.current = false;
+      setTx({ kind: "error", err: "other", message: "Stopped because you left the page. If MetaMask still shows the request, reject it there, then try again." });
+    };
+    document.addEventListener("visibilitychange", onHide);
+    return () => document.removeEventListener("visibilitychange", onHide);
+  }, [waitingOnWallet]);
 
   async function onJoin() {
     if (!provider || !address || !info || busy.current) return;
