@@ -37,7 +37,7 @@ function NavLinks({ id }: { id: string | null }) {
             ref={active ? (el) => el?.scrollIntoView({ block: "nearest", inline: "center" }) : undefined}
             className={cn(
               "flex min-h-10 shrink-0 items-center gap-3 whitespace-nowrap rounded-lg px-3 text-[14px] font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-inset",
-              active ? "bg-brand text-white shadow-sm" : "text-white/85 hover:bg-white/10 hover:text-white",
+              active ? "bg-white/15 font-semibold text-white ring-1 ring-inset ring-white/35" : "text-white/85 hover:bg-white/10 hover:text-white",
             )}
           >
             <Icon className="size-4 shrink-0" aria-hidden="true" />
