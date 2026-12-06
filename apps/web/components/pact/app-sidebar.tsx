@@ -3,11 +3,12 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { Activity, Home, Settings, ShieldCheck, UserRound, UsersRound, type LucideIcon } from "lucide-react";
+import { Activity, Home, Settings, ShieldCheck, ShoppingCart, UserRound, UsersRound, type LucideIcon } from "lucide-react";
 import { PUBLIC_AGENTS } from "@/lib/public-env";
 import { cn } from "@/lib/utils";
 
 const NAV: { href: string; label: string; icon: LucideIcon }[] = [
+  { href: "/join", label: "Join a group buy", icon: ShoppingCart },
   { href: "/market", label: "The market", icon: Home },
   { href: "/coalition", label: "Coalitions", icon: UsersRound },
   { href: "/agents", label: "Agents", icon: UserRound },
