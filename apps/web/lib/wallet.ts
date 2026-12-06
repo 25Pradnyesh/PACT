@@ -130,6 +130,15 @@ export async function connectedAccount(p: EIP1193Provider): Promise<Address | un
   return accounts[0];
 }
 
+/** Drops this site's access to the wallet (MetaMask supports wallet_revokePermissions). Older wallets ignore it; the page forgets the account either way. */
+export async function disconnect(p: EIP1193Provider): Promise<void> {
+  try {
+    await (p.request as (a: { method: string; params: unknown[] }) => Promise<unknown>)({ method: "wallet_revokePermissions", params: [{ eth_accounts: {} }] });
+  } catch {
+    // not supported or declined: still forget the account locally
+  }
+}
+
 export const readChainId = (p: EIP1193Provider) => p.request({ method: "eth_chainId" });
 
 export async function ensureHederaTestnet(p: EIP1193Provider): Promise<void> {

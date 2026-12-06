@@ -26,7 +26,7 @@ const KEEPS_ID = new Set(["/coalition", "/underwriting", "/activity", "/agents"]
 function NavLinks({ id }: { id: string | null }) {
   const pathname = usePathname();
   return (
-    <nav aria-label="App" className="-mx-5 flex w-[calc(100%+2.5rem)] gap-1 overflow-x-auto px-5 pb-1 [scrollbar-width:none] lg:mx-0 lg:mt-6 lg:w-auto lg:flex-col lg:gap-1.5 lg:overflow-visible lg:px-0 lg:pb-0">
+    <nav aria-label="App" className="-mx-5 flex w-[calc(100%+2.5rem)] gap-1 overflow-x-auto px-5 pb-1 [scrollbar-width:none] lg:mx-0 lg:mt-3 lg:w-auto lg:flex-col lg:gap-1.5 lg:overflow-visible lg:px-0 lg:pb-0">
       {NAV.map(({ href, label, icon: Icon }) => {
         const active = pathname === href;
         return (
@@ -57,7 +57,7 @@ function JoinCta() {
       href="/join"
       aria-current={onJoin ? "page" : undefined}
       className={cn(
-        "ml-auto flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-3 text-[15px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-cobalt lg:mt-8 lg:ml-0 lg:w-full",
+        "ml-auto flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-3 text-[15px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-cobalt lg:mt-7 lg:ml-0 lg:w-full",
         onJoin ? "bg-white text-cobalt" : "bg-brand text-white shadow-sm hover:bg-brand-ink",
       )}
     >
