@@ -82,6 +82,9 @@ export default function LandingPage() {
               <a className="l-navlink" href="#how">
                 How it works
               </a>
+              <Link className="l-navlink" href="/join">
+                Join a group buy
+              </Link>
               <Link className="l-navlink" href="/market">
                 Market
               </Link>
@@ -129,16 +132,18 @@ export default function LandingPage() {
                 <h3>Hedera testnet records</h3>
                 <p>
                   Escrow, buyer deposits, underwriter collateral, the SaucerSwap
-                  swap, the supplier payment, buyer receipts and the HCS
-                  decision log.
+                  swap, the supplier payment, buyer receipts, the HCS decision
+                  log, and the delivered data: a snapshot of public SaucerSwap
+                  pool logs that anyone can re-fetch and check against the
+                  committed hash.
                 </p>
               </div>
               <div>
-                <h3>Simulated</h3>
+                <h3>Good to know</h3>
                 <p>
-                  Supplier quotes and the delivery artifact. A real transaction
-                  commits the hash of that simulated artifact, and the page
-                  labels it.
+                  The supplier is an agent run by the PACT team, and its prices
+                  are its own list prices. Runs recorded before 6 December 2026
+                  delivered a simulated artifact, and the page labels them.
                 </p>
               </div>
             </div>
@@ -253,9 +258,9 @@ export default function LandingPage() {
               </nav>
             </div>
             <p>
-              Runs on Hedera testnet with test tokens. Only the supplier is
-              simulated; escrow, deposits, the swap, payments and the decision
-              log are real testnet transactions.
+              Runs on Hedera testnet with test tokens. Escrow, deposits, the
+              swap, payments, the delivered data and the decision log are real
+              testnet records. The supplier is an agent run by the PACT team.
             </p>
           </div>
         </footer>

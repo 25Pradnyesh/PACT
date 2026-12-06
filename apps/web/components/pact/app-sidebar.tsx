@@ -3,7 +3,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { Activity, Home, Settings, ShieldCheck, ShoppingCart, UserRound, UsersRound, type LucideIcon } from "lucide-react";
+import { Activity, Calculator, Home, Settings, ShieldCheck, ShoppingCart, UserRound, UsersRound, type LucideIcon } from "lucide-react";
 import { PUBLIC_AGENTS } from "@/lib/public-env";
 import { cn } from "@/lib/utils";
 
@@ -13,6 +13,7 @@ const NAV: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/coalition", label: "Coalitions", icon: UsersRound },
   { href: "/agents", label: "Agents", icon: UserRound },
   { href: "/underwriting", label: "Underwriting", icon: ShieldCheck },
+  { href: "/simulator", label: "Simulator", icon: Calculator },
   { href: "/activity", label: "Activity", icon: Activity },
   { href: "/onboarding", label: "Operator setup", icon: Settings },
 ];

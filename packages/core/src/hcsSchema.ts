@@ -6,6 +6,7 @@
  * HCS max message size is 1024 bytes per chunk — keep `data` small.
  */
 import { z } from "zod";
+import { deliverySpecSchema } from "./delivery";
 
 export const HCS_SCHEMA_VERSION = 1 as const;
 
@@ -95,7 +96,7 @@ export const hcsMessageSchema = z.discriminatedUnion("type", [
   ),
   msg("SWAP_RESULT", z.object({ amountInTinybar: zBigint, amountOutUsdc: zBigint, txId: zTx })),
   msg("SUPPLIER_PAID", z.object({ amountUsdc: zBigint, txId: zTx })),
-  msg("DELIVERY_COMMIT", z.object({ hash: zHex32, txId: zTx })),
+  msg("DELIVERY_COMMIT", z.object({ hash: zHex32, txId: zTx, spec: deliverySpecSchema.optional() })),
   msg("RECEIPT", z.object({ hashMatches: z.boolean(), txId: zTx })),
   msg("SETTLED", z.object({ txId: zTx })),
   msg("BREACH", z.object({ slashedTinybar: zBigint, txId: zTx })),
