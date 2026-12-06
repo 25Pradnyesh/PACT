@@ -120,6 +120,8 @@ export function JoinView() {
   const [snap, setSnap] = useState<EscrowSnapshot | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const busy = useRef(false);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const scrollToTrack = useRef(false);
 
   useEffect(() => {
     api("/api/join")
@@ -201,6 +203,15 @@ export function JoinView() {
     }
   }, [session, funding, left, runAdvance]);
 
+  // A new session's panel appears once the deposit is sent: bring it into view then.
+  const showingTrack = !!session && !!adv && (adv.next !== "user-deposit" || !!session.depositTx);
+  useEffect(() => {
+    if (!showingTrack || !scrollToTrack.current) return;
+    scrollToTrack.current = false;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    trackRef.current?.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+  }, [showingTrack]);
+
   async function onConnect() {
     if (!provider) return;
     setWalletError(null);
@@ -262,6 +273,7 @@ export function JoinView() {
       try {
         s = parseJoinResponse(await api("/api/join", { address }), address);
         writeSession(s);
+        scrollToTrack.current = true;
       } catch (e) {
         setTx({ kind: "error", err: "other", message: (e as Error).message });
         return;
@@ -339,11 +351,17 @@ export function JoinView() {
   const windowClosed = !deposited && left === 0;
   const canJoin = !!info?.open && !!address && rightNetwork && !insufficient && !wrongAccount && !locked && !windowClosed && !session?.depositTx;
 
+  // Once the purchase is finished a late or repeated tx error (e.g. WrongState) is stale: hide it.
+  const finished = adv?.next === "done" || adv?.state === CoalitionState.Breached || adv?.state === CoalitionState.Expired;
+  // Once the purchase is over, a stale error or an unresolved hash from a duplicate click is noise.
+  const shownTx: Tx = finished ? { kind: "idle" } : tx;
+  const showTrack = !!session && !!adv && deposited;
+
   const txStatusLine =
-    tx.kind === "signing" ? tx.what
-    : tx.kind === "pending" ? "Transaction sent. Waiting for Hedera to confirm it…"
-    : tx.kind === "unknown" ? `${tx.message} Do not send it again until it resolves.`
-    : tx.kind === "error" ? tx.message
+    shownTx.kind === "signing" ? shownTx.what
+    : shownTx.kind === "pending" ? "Transaction sent. Waiting for Hedera to confirm it…"
+    : shownTx.kind === "unknown" ? `${shownTx.message} Do not send it again until it resolves.`
+    : shownTx.kind === "error" ? shownTx.message
     : "";
 
   return (
@@ -359,7 +377,105 @@ export function JoinView() {
         ))}
       </ol>
 
-      <div className="grid gap-5 lg:grid-cols-2">
+      {showTrack ? (
+        <div ref={trackRef} className="scroll-mt-4">
+        <Panel aria-labelledby="join-track">
+          <PanelTitle
+            action={
+              <span className="flex flex-wrap gap-x-4">
+                <Link href={`/coalition?id=${session.coalitionId}`} className={LINK}>
+                  View this coalition
+                </Link>
+                <Link href={`/activity?id=${session.coalitionId}`} className={LINK}>
+                  Audit trail
+                </Link>
+              </span>
+            }
+          >
+            <span id="join-track">Your purchase</span>
+          </PanelTitle>
+
+          {adv.state === CoalitionState.Settled ? (
+            <p className="mb-4 rounded-lg border border-note/40 bg-note-soft px-3 py-2 text-[14px] font-medium text-note">
+              Purchase complete. You saved with the group and your credits were delivered.
+            </p>
+          ) : null}
+
+          <ol className="grid gap-2 lg:grid-cols-6" aria-label="Purchase progress">
+            {(() => {
+              const stages = stageProgress(adv.state, snap);
+              const current = stages.findIndex((s) => !s.done);
+              return stages.map((s, i) => (
+                <li
+                  key={s.key}
+                  className={cn(
+                    "flex items-center gap-3 text-[13px] lg:flex-col lg:gap-1.5 lg:text-center",
+                    s.done ? "text-note" : i === current ? "font-semibold text-brand-ink" : "text-ink-muted",
+                  )}
+                >
+                  <span className={cn("grid size-8 shrink-0 place-items-center rounded-full border", s.done ? "border-note/40 bg-note-soft" : i === current ? "border-brand ring-2 ring-brand/30" : "border-engrave")}>
+                    {s.done ? <Check className="size-4" aria-hidden="true" /> : <Circle className="size-4" aria-hidden="true" />}
+                  </span>
+                  <span>
+                    {s.label}
+                    <span className="sr-only">{s.done ? " (done)" : i === current ? " (in progress)" : " (pending)"}</span>
+                  </span>
+                </li>
+              ));
+            })()}
+          </ol>
+
+          <div aria-live="polite">
+            <dl className="mt-4">
+              <Row label="Next" value={NEXT_ACTOR[adv.next]} />
+              {adv.detail ? <Row label="Status" value={adv.detail} /> : null}
+              {funding && left !== null ? <Row label="Funding deadline" value={left > 0 ? `${formatCountdown(left)} left` : "Passed, checking the escrow…"} /> : null}
+            </dl>
+            {adv.state === CoalitionState.Expired ? (
+              <p className="mt-3 text-[14px] text-ink">The group did not complete in time. The escrow refunds your deposit; check your balance or the audit trail.</p>
+            ) : adv.state === CoalitionState.Breached ? (
+              <p className="mt-3 text-[14px] text-ink">The delivery was not confirmed in time. The underwriter&apos;s collateral is paid out to the buyers, you included.</p>
+            ) : null}
+            {advError ? (
+              <p role="alert" className="mt-3 text-[14px] text-seal">
+                Could not reach the server: {advError}{" "}
+                <button type="button" className={cn(LINK, "inline")} onClick={() => void runAdvance(session)}>
+                  Check again
+                </button>
+              </p>
+            ) : null}
+          </div>
+
+          {adv.next === "user-receipt" ? (
+            <div className="mt-4 border-t border-engrave pt-4">
+              <h3 className="text-[15px] font-semibold text-ink">Confirm the delivery</h3>
+              <p className="mt-1 text-[14px] text-ink-muted">
+                The supplier committed this hash of the credits it delivered. Confirming tells the escrow you received exactly that delivery. When all three buyers confirm, the purchase settles.
+              </p>
+              <p className="mt-2 font-mono text-[13px] break-all text-ink">{adv.deliveryHash ?? "Waiting for the delivery hash…"}</p>
+              <button type="button" className={cn(PRIMARY, "mt-3")} disabled={!adv.deliveryHash || !address || !rightNetwork || wrongAccount || locked || !!session.receiptTx} onClick={onConfirmReceipt}>
+                Confirm delivery
+              </button>
+              {!address ? <p className="mt-2 text-[14px] text-ink-muted">Connect MetaMask above to confirm.</p> : null}
+            </div>
+          ) : null}
+
+          {adv.next === "done" ? (
+            <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-engrave pt-4">
+              <Link href={`/activity?id=${session.coalitionId}`} className={PRIMARY}>
+                See your receipt
+              </Link>
+              <button type="button" className={GHOST} onClick={onReset}>
+                Start a new purchase
+              </button>
+            </div>
+          ) : null}
+          <TxNote tx={shownTx} line={txStatusLine} onRecheck={onRecheckTx} />
+        </Panel>
+        </div>
+      ) : null}
+
+      <div className={cn("grid gap-5 lg:grid-cols-2", showTrack && "mt-5")}>
         <Panel aria-labelledby="join-product">
           <PanelTitle>
             <span id="join-product">1,000 market-data API credits from PACT Data</span>
@@ -482,81 +598,6 @@ export function JoinView() {
         </Panel>
       ) : null}
 
-      {session && adv && deposited ? (
-        <Panel aria-labelledby="join-track">
-          <PanelTitle
-            action={
-              <span className="flex flex-wrap gap-x-4">
-                <Link href={`/coalition?id=${session.coalitionId}`} className={LINK}>
-                  View this coalition
-                </Link>
-                <Link href={`/activity?id=${session.coalitionId}`} className={LINK}>
-                  Audit trail
-                </Link>
-              </span>
-            }
-          >
-            <span id="join-track">Your purchase</span>
-          </PanelTitle>
-
-          <ol className="grid gap-2 sm:grid-cols-3 lg:grid-cols-6" aria-label="Stages">
-            {stageProgress(adv.state, snap).map((s) => (
-              <li key={s.key} className={cn("flex min-h-11 items-center gap-2 rounded-lg border px-3 text-[14px]", s.done ? "border-note/40 bg-note-soft text-note" : "border-engrave text-ink-muted")}>
-                {s.done ? <Check className="size-4 shrink-0" aria-hidden="true" /> : <Circle className="size-4 shrink-0" aria-hidden="true" />}
-                {s.label}
-                <span className="sr-only">{s.done ? " (done)" : " (pending)"}</span>
-              </li>
-            ))}
-          </ol>
-
-          <div aria-live="polite">
-            <dl className="mt-4">
-              <Row label="Next" value={NEXT_ACTOR[adv.next]} />
-              {adv.detail ? <Row label="Status" value={adv.detail} /> : null}
-              {funding && left !== null ? <Row label="Funding deadline" value={left > 0 ? `${formatCountdown(left)} left` : "Passed, checking the escrow…"} /> : null}
-            </dl>
-            {adv.state === CoalitionState.Expired ? (
-              <p className="mt-3 text-[14px] text-ink">The group did not complete in time. The escrow refunds your deposit; check your balance or the audit trail.</p>
-            ) : adv.state === CoalitionState.Breached ? (
-              <p className="mt-3 text-[14px] text-ink">The delivery was not confirmed in time. The underwriter&apos;s collateral is paid out to the buyers, you included.</p>
-            ) : null}
-            {advError ? (
-              <p role="alert" className="mt-3 text-[14px] text-seal">
-                Could not reach the server: {advError}{" "}
-                <button type="button" className={cn(LINK, "inline")} onClick={() => void runAdvance(session)}>
-                  Check again
-                </button>
-              </p>
-            ) : null}
-          </div>
-
-          {adv.next === "user-receipt" ? (
-            <div className="mt-4 border-t border-engrave pt-4">
-              <h3 className="text-[15px] font-semibold text-ink">Confirm the delivery</h3>
-              <p className="mt-1 text-[14px] text-ink-muted">
-                The supplier committed this hash of the credits it delivered. Confirming tells the escrow you received exactly that delivery. When all three buyers confirm, the purchase settles.
-              </p>
-              <p className="mt-2 font-mono text-[13px] break-all text-ink">{adv.deliveryHash ?? "Waiting for the delivery hash…"}</p>
-              <button type="button" className={cn(PRIMARY, "mt-3")} disabled={!adv.deliveryHash || !address || !rightNetwork || wrongAccount || locked} onClick={onConfirmReceipt}>
-                Confirm delivery
-              </button>
-              {!address ? <p className="mt-2 text-[14px] text-ink-muted">Connect MetaMask above to confirm.</p> : null}
-            </div>
-          ) : null}
-
-          {adv.next === "done" ? (
-            <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-engrave pt-4">
-              <Link href={`/activity?id=${session.coalitionId}`} className={PRIMARY}>
-                See your receipt
-              </Link>
-              <button type="button" className={GHOST} onClick={onReset}>
-                Start a new purchase
-              </button>
-            </div>
-          ) : null}
-          <TxNote tx={tx} line={txStatusLine} onRecheck={onRecheckTx} />
-        </Panel>
-      ) : null}
         </div>
       </div>
 
