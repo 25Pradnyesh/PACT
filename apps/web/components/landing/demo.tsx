@@ -7,7 +7,7 @@ import { ReceiptPanel } from "@/components/pact/receipt-panel";
 import { formatUsdc } from "@/lib/format";
 import { newestSettled, type LiveStatus } from "@/lib/live";
 import { shortId } from "@/lib/pact-data";
-import { nice, replayStages, type Stage } from "@/lib/replay";
+import { nice, replayStages, type Stage, type StageKey } from "@/lib/replay";
 import { useRecordedTopic } from "@/lib/use-live-coalition";
 
 const STEP_MS = 3200;
@@ -149,7 +149,7 @@ export function HeroPreview() {
   );
 }
 
-function StageBody({ stage, run }: { stage: Stage; run: CoalitionProjection }) {
+function StageBody({ stage }: { stage: Stage }) {
   return (
     <div className="l-stage">
       <p className="l-stage__actor">{stage.actor}</p>
@@ -178,17 +178,99 @@ function StageBody({ stage, run }: { stage: Stage; run: CoalitionProjection }) {
           ))}
         </ul>
       ) : null}
-      {stage.key === "deliver" ? (
-        <div className="l-stage__panel">
-          <DecisionPanel projection={run} />
-        </div>
-      ) : null}
-      {stage.key === "settle" ? (
-        <div className="l-stage__panel">
-          <ReceiptPanel projection={run} topicId={run.evidence.find((e) => e.kind === "hcs")?.value ?? ""} escrow={run.evidence.find((e) => e.kind === "contract")?.value ?? null} />
-        </div>
-      ) : null}
     </div>
+  );
+}
+
+/* ---- Flow diagram (plain SVG; dots are SMIL animateMotion, hidden under reduced motion) ---- */
+
+const BUYER_Y = [44, 150, 256];
+type NodeId = "b0" | "b1" | "b2" | "escrow" | "uw" | "treasury" | "supplier";
+interface Flow {
+  d: string;
+  /** Edges sharing a group light up together. */
+  g: string;
+  /** Draw the base line for this flow (one flow per group does). */
+  line?: boolean;
+  on: StageKey[];
+}
+
+const FLOWS: Flow[] = [
+  ...BUYER_Y.flatMap((cy, i): Flow[] => [
+    { g: `bus${i}`, d: `M8,${cy} H4 V292 H530 V174`, on: ["match"] },
+    { g: `bus${i}`, d: `M530,174 V292 H4 V${cy} H8`, line: true, on: ["quote", "deliver"] },
+    { g: `fund${i}`, d: `M140,${cy} L214,${44 + 8 * i}`, line: true, on: ["fund"] },
+  ]),
+  { g: "uw", d: "M272,126 V68", line: true, on: ["fund"] },
+  { g: "uw", d: "M272,68 V126", on: ["settle"] },
+  { g: "br", d: "M330,40 H372 V248 H330", line: true, on: ["settle"] },
+  { g: "ts", d: "M330,268 H470 V174", line: true, on: ["deliver"] },
+];
+
+const ACTIVE_NODES: Record<StageKey, NodeId[]> = {
+  match: ["b0", "b1", "b2"],
+  quote: ["b0", "b1", "b2", "supplier"],
+  fund: ["b0", "b1", "b2", "escrow", "uw"],
+  deliver: ["b0", "b1", "b2", "treasury", "supplier"],
+  settle: ["escrow", "uw", "treasury"],
+};
+
+const FLOW_TEXT: Record<StageKey, string> = {
+  match: "buyer requests are pooled into one order",
+  quote: "the supplier's group quote comes back to the buyers",
+  fund: "buyers deposit into PactEscrow and the underwriter posts collateral",
+  deliver: "the treasury swaps via SaucerSwap and pays the supplier, then the supplier delivers to the buyers",
+  settle: "PactEscrow releases the underwriter's collateral and settles with the treasury",
+};
+
+function Node({ x, y, w, title, sub, active }: { x: number; y: number; w: number; title: string; sub?: string; active: boolean }) {
+  return (
+    <g className={`l-flow__node${active ? " is-active" : ""}`}>
+      <rect x={x} y={y} width={w} height={48} rx={10} />
+      <text x={x + w / 2} y={sub ? y + 21 : y + 29} textAnchor="middle" className="l-flow__t">
+        {title}
+      </text>
+      {sub ? (
+        <text x={x + w / 2} y={y + 38} textAnchor="middle" className="l-flow__sub">
+          {sub}
+        </text>
+      ) : null}
+    </g>
+  );
+}
+
+function FlowDiagram({ stage, run }: { stage: Stage; run: CoalitionProjection }) {
+  const names = run.events
+    .map((e) => e.message)
+    .filter((m) => m.type === "INTENT")
+    .slice(0, 3)
+    .map((m) => nice(m.actor));
+  const buyer = (i: number) => names[i] ?? `Buyer ${"ABC"[i]}`;
+  const on = ACTIVE_NODES[stage.key];
+  const live = FLOWS.filter((f) => f.on.includes(stage.key));
+  const groups = new Set(live.map((f) => f.g));
+  const label = `Flow diagram, step ${stage.title}: ${FLOW_TEXT[stage.key]}. Buyers: ${[0, 1, 2].map(buyer).join(", ")}.`;
+
+  return (
+    <svg className={`l-flow${stage.tone === "breach" ? " is-breach" : ""}`} viewBox="0 0 560 300" role="img" aria-label={label}>
+      {FLOWS.filter((f) => f.line).map((f) => (
+        <path key={f.g + f.d} d={f.d} className={`l-flow__edge${groups.has(f.g) ? " is-active" : ""}`} />
+      ))}
+      {[0, 1, 2].map((i) => (
+        <Node key={i} x={8} y={BUYER_Y[i]! - 24} w={132} title={buyer(i).replace(/^Wallet /, "")} active={on.includes(`b${i}` as NodeId)} />
+      ))}
+      <Node x={214} y={20} w={116} title="PactEscrow" sub="Escrow contract" active={on.includes("escrow")} />
+      <Node x={214} y={126} w={116} title="Underwriter" sub="Collateral" active={on.includes("uw")} />
+      <Node x={214} y={232} w={116} title="Treasury" sub="SaucerSwap" active={on.includes("treasury")} />
+      <Node x={424} y={126} w={128} title="Supplier" sub="PACT Data" active={on.includes("supplier")} />
+      <g key={stage.key}>
+        {live.map((f) => (
+          <circle key={f.d} r={5} className="l-flow__dot">
+            <animateMotion dur="2.2s" repeatCount="indefinite" path={f.d} />
+          </circle>
+        ))}
+      </g>
+    </svg>
   );
 }
 
@@ -199,12 +281,14 @@ export function ReplaySection() {
   return (
     <section id="replay" className="l-section l-replay" aria-labelledby="replay-title">
       <div className="l-wrap">
-        <h2 id="replay-title" className="l-h2" tabIndex={-1}>
-          Replay a recorded group buy
-        </h2>
-        <p className="l-lede">
-          One real run, step by step: the same coalition and the same amounts from first request to receipt. The replay speed is animation, not network time.
-        </p>
+        <div className="l-replay__head">
+          <h2 id="replay-title" className="l-h2" tabIndex={-1}>
+            Replay a recorded group buy
+          </h2>
+          <p className="l-lede">
+            One real run, step by step: the same coalition and the same amounts from first request to receipt. The replay speed is animation, not network time.
+          </p>
+        </div>
 
         {!run ? (
           <div className="l-replay__state" role={status.kind === "loading" ? "status" : "alert"}>
@@ -238,6 +322,7 @@ export function ReplaySection() {
               </div>
             </div>
 
+            <div className="l-replay__toolbar">
             <ol className="l-stepper" aria-label="Replay stages">
               {stages.map((s, i) => (
                 <li key={s.key}>
@@ -265,11 +350,29 @@ export function ReplaySection() {
                 Next
               </button>
             </div>
+            </div>
 
             <p className="l-sr" aria-live="polite">
               {stage ? `Stage ${index + 1} of ${stages.length}: ${stage.title}. ${stage.summary}` : ""}
             </p>
-            {stage ? <StageBody stage={stage} run={run} /> : null}
+            {stage ? (
+              <>
+                <div className="l-replay__grid">
+                  <FlowDiagram stage={stage} run={run} />
+                  <StageBody stage={stage} />
+                </div>
+                {stage.key === "deliver" ? (
+                  <div className="l-stage__panel">
+                    <DecisionPanel projection={run} />
+                  </div>
+                ) : null}
+                {stage.key === "settle" ? (
+                  <div className="l-stage__panel">
+                    <ReceiptPanel projection={run} topicId={run.evidence.find((e) => e.kind === "hcs")?.value ?? ""} escrow={run.evidence.find((e) => e.kind === "contract")?.value ?? null} />
+                  </div>
+                ) : null}
+              </>
+            ) : null}
           </>
         )}
       </div>
