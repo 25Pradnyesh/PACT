@@ -34,10 +34,10 @@ export async function POST(req: Request) {
   if (limited(ip)) return Response.json({ error: "Too many new groups from this connection. Wait 10 minutes, or continue the one you opened." }, { status: 429 });
   const body = (await req.json().catch(() => null)) as { address?: unknown } | null;
   try {
-    return Response.json(await join(String(body?.address ?? "")));
+    return Response.json(await join(typeof body?.address === "string" ? body.address : ""));
   } catch (e) {
     if (e instanceof UserError) return Response.json({ error: e.message }, { status: 400 });
-    console.error("join failed", (e as Error).message);
+    console.error("join failed", String((e as Error).message).replace(/https?:\/\/\S+/g, "[url]")); // RPC URLs can carry provider tokens
     return Response.json({ error: "Could not open a group right now. Try again in a minute." }, { status: 502 });
   }
 }
