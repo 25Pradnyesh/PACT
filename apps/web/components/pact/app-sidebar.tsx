@@ -8,7 +8,6 @@ import { PUBLIC_AGENTS } from "@/lib/public-env";
 import { cn } from "@/lib/utils";
 
 const NAV: { href: string; label: string; icon: LucideIcon }[] = [
-  { href: "/join", label: "Join a group buy", icon: ShoppingCart },
   { href: "/market", label: "The market", icon: Home },
   { href: "/coalition", label: "Coalitions", icon: UsersRound },
   { href: "/agents", label: "Agents", icon: UserRound },
@@ -27,7 +26,7 @@ const KEEPS_ID = new Set(["/coalition", "/underwriting", "/activity", "/agents"]
 function NavLinks({ id }: { id: string | null }) {
   const pathname = usePathname();
   return (
-    <nav aria-label="App" className="-mx-5 flex w-[calc(100%+2.5rem)] gap-1 overflow-x-auto px-5 pb-1 [scrollbar-width:none] lg:mx-0 lg:mt-10 lg:w-auto lg:flex-col lg:gap-1.5 lg:overflow-visible lg:px-0 lg:pb-0">
+    <nav aria-label="App" className="-mx-5 flex w-[calc(100%+2.5rem)] gap-1 overflow-x-auto px-5 pb-1 [scrollbar-width:none] lg:mx-0 lg:mt-6 lg:w-auto lg:flex-col lg:gap-1.5 lg:overflow-visible lg:px-0 lg:pb-0">
       {NAV.map(({ href, label, icon: Icon }) => {
         const active = pathname === href;
         return (
@@ -50,6 +49,24 @@ function NavLinks({ id }: { id: string | null }) {
   );
 }
 
+/** The one main action, kept out of the nav list so it is never scrolled away or mistaken for a page link. */
+function JoinCta() {
+  const onJoin = usePathname() === "/join";
+  return (
+    <Link
+      href="/join"
+      aria-current={onJoin ? "page" : undefined}
+      className={cn(
+        "ml-auto flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-3 text-[15px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-cobalt lg:mt-8 lg:ml-0 lg:w-full",
+        onJoin ? "bg-white text-cobalt" : "bg-brand text-white shadow-sm hover:bg-brand-ink",
+      )}
+    >
+      <ShoppingCart className="size-4 shrink-0" aria-hidden="true" />
+      Join a group buy
+    </Link>
+  );
+}
+
 function NavWithId() {
   return <NavLinks id={useSearchParams().get("id")} />;
 }
@@ -66,6 +83,8 @@ export function AppSidebar() {
         >
           PACT
         </Link>
+
+        <JoinCta />
 
         <Suspense fallback={<NavLinks id={null} />}>
           <NavWithId />

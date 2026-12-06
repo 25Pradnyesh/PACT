@@ -8,6 +8,7 @@ import { PageHeader } from "@/components/pact/page-header";
 import { Panel, PanelTitle, Pill, Row } from "@/components/pact/ui";
 import { readEscrow, type EscrowSnapshot } from "@/lib/escrow";
 import { formatHbar, formatUsdc, truncateHex } from "@/lib/format";
+import { PUBLIC_ENV } from "@/lib/public-env";
 import { cn } from "@/lib/utils";
 import {
   classifyTxError,
@@ -325,6 +326,15 @@ export function JoinView() {
     <>
       <PageHeader title="Join a group buy" description="Buy with your own wallet alongside two of PACT's buyer agents. Hedera testnet only: test HBAR has no value." />
 
+      <ol aria-label="How joining works" className="mb-5 grid gap-2 text-[14px] sm:grid-cols-3">
+        {["Connect MetaMask", "Deposit your share", "Confirm delivery"].map((step, i) => (
+          <li key={step} className="flex items-center gap-2 rounded-lg border border-engrave bg-surface px-3 py-2">
+            <span className="grid size-6 shrink-0 place-items-center rounded-full bg-cobalt text-[12px] font-semibold text-white">{i + 1}</span>
+            {step}
+          </li>
+        ))}
+      </ol>
+
       <div className="grid gap-5 lg:grid-cols-2">
         <Panel aria-labelledby="join-product">
           <PanelTitle>
@@ -355,7 +365,7 @@ export function JoinView() {
           )}
         </Panel>
 
-        <Panel aria-labelledby="join-wallet">
+        <Panel aria-labelledby="join-wallet" className="order-first">
           <PanelTitle>
             <span id="join-wallet">Your wallet</span>
           </PanelTitle>
@@ -370,9 +380,14 @@ export function JoinView() {
           ) : !address ? (
             <>
               <p className="mb-3 text-[14px] text-ink-muted">Connect MetaMask to see your balance. Nothing is signed or sent yet.</p>
-              <button type="button" className={PRIMARY} onClick={onConnect}>
+              <button type="button" className={cn(PRIMARY, "min-h-12 w-full px-6 text-[16px] sm:w-auto")} onClick={onConnect}>
                 Connect MetaMask
               </button>
+              <p className="mt-4 text-[13px] leading-relaxed text-ink-muted">
+                MetaMask may warn about new websites. PACT only ever asks you to sign two calls on Hedera Testnet (chain 296): a
+                deposit of your share and a receipt confirmation, both to the escrow
+                {PUBLIC_ENV.escrowAddress ? <span className="font-mono"> {truncateHex(PUBLIC_ENV.escrowAddress)}</span> : null}. Reject anything else.
+              </p>
             </>
           ) : (
             <>

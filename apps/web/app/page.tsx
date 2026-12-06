@@ -82,9 +82,6 @@ export default function LandingPage() {
               <a className="l-navlink" href="#how">
                 How it works
               </a>
-              <Link className="l-navlink" href="/join">
-                Join a group buy
-              </Link>
               <Link className="l-navlink" href="/market">
                 Market
               </Link>
@@ -94,6 +91,9 @@ export default function LandingPage() {
               <a className="l-navlink" href={REPO}>
                 GitHub
               </a>
+              <Link className="l-btn l-btn--nav" href="/join">
+                Join a group buy
+              </Link>
             </nav>
           </div>
 
@@ -107,13 +107,13 @@ export default function LandingPage() {
                 within spending limits. Follow every step to its receipt.
               </p>
               <div className="l-hero__actions">
-                <ReplayCta className="l-btn" />
-                <Link className="l-link" href="/market">
-                  Explore market
+                <Link className="l-btn" href="/join">
+                  Join a group buy
                 </Link>
+                <ReplayCta className="l-btn l-btn--quiet" />
               </div>
               <p className="l-hero__note">
-                Recorded Hedera testnet run · No wallet needed
+                Join with MetaMask on Hedera testnet, or watch a recorded run with no wallet.
               </p>
             </div>
             <HeroPreview />
