@@ -168,6 +168,20 @@ body {
 .l-top .l-btn:hover {
   background: #a82c0a;
 }
+.l-top .l-btn--quiet {
+  background: transparent;
+  color: var(--on-dark);
+  border: 1px solid color-mix(in srgb, var(--on-dark) 70%, transparent);
+}
+.l-top .l-btn--quiet:hover {
+  background: color-mix(in srgb, var(--on-dark) 12%, transparent);
+}
+.l-btn--nav {
+  min-height: 40px;
+  padding: 0 16px;
+  font-size: 14px;
+  align-self: center;
+}
 .l-top .l-btn:focus-visible,
 .l-top .l-link:focus-visible,
 .l-top .l-navlink:focus-visible,
@@ -726,6 +740,10 @@ body {
     font-size: 14px;
   }
   .l-nav__links a[href="#how"] {
+    display: none;
+  }
+  /* The hero button sits right below on phones; a second one here only wraps the nav. */
+  .l-btn--nav {
     display: none;
   }
   .l-stepper {
