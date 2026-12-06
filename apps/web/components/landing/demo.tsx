@@ -91,55 +91,52 @@ export function ReplayCta({ className }: { className?: string }) {
 }
 
 /** Hero diagram: three buyer requests becoming one order, with figures from the pinned run. */
-// The person's wallet is buyer A, then the PACT agents in name order.
-const isWallet = (actor: string) => /^0x[0-9a-fA-F]{40}$/.test(actor);
-const buyerOrder = <T extends { actor: string }>(xs: T[]) =>
-  [...xs].sort((x, y) => Number(isWallet(y.actor)) - Number(isWallet(x.actor)) || nice(x.actor).localeCompare(nice(y.actor)));
-
 export function HeroPreview() {
-  const { run, status, stages, index, go } = useReplay();
+  const { run, status } = useReplay();
   const intents = run ? run.events.map((e) => e.message).filter((m) => m.type === "INTENT") : [];
   const econ = run?.economics ?? null;
   const groupPrice = run?.coalitionQuoteUsdc ?? null;
   const simulatedSupplier = run ? run.events.some((e) => e.message.type === "COALITION_QUOTE" && e.message.origin === "simulated") : false;
   const loading = !run && (status.kind === "loading" || status.kind === "live");
-  const lots = intents.reduce((s, m) => s + (m.type === "INTENT" ? m.data.lots : 0), 0) || 3;
-  const hasWallet = intents.some((m) => isWallet(m.actor));
+  // The person's wallet is buyer A, then the PACT agents in name order.
+  const isWallet = (actor: string) => /^0x[0-9a-fA-F]{40}$/.test(actor);
+  const rows = intents.length
+    ? [...intents].sort((x, y) => Number(isWallet(y.actor)) - Number(isWallet(x.actor)) || nice(x.actor).localeCompare(nice(y.actor)))
+    : null;
   const savedPct = econ && econ.baselineTotalUsdc > 0n ? Number((econ.netSavingsUsdc * 1000n) / econ.baselineTotalUsdc) / 10 : null;
-  const stage = stages[index];
+  const lots = rows ? rows.reduce((s, m) => s + (m.type === "INTENT" ? m.data.lots : 0), 0) : 3;
 
   return (
-    <figure className="l-preview l-preview--stage" aria-labelledby="preview-cap">
+    <figure className="l-preview" aria-labelledby="preview-cap">
       <figcaption id="preview-cap" className="l-preview__cap">
-        <span>
-          {run ? (
-            <>
-              Recorded run <span className="l-mono">{shortId(run.coalitionId)}</span>, Hedera testnet
-            </>
-          ) : loading ? (
-            "Loading the recorded run…"
-          ) : (
-            "The recorded run could not be loaded"
-          )}
-        </span>
-        {stage ? (
-          <span className="l-preview__step" aria-hidden="true">
-            <span className="l-mono">{String(index + 1).padStart(2, "0")}</span> {stage.title}
-          </span>
-        ) : null}
+        {run ? (
+          <>
+            Recorded run <span className="l-mono">{shortId(run.coalitionId)}</span>, Hedera testnet
+          </>
+        ) : loading ? (
+          "Loading the recorded run…"
+        ) : (
+          "Example only: the recorded run could not be loaded"
+        )}
       </figcaption>
-      {/* A moving picture of the replay below; the replay section is the accessible, controllable copy. */}
-      <div className="l-arena l-arena--hero" inert aria-hidden="true">
-        {run && stage ? <AgentStage stage={stage} run={run} stages={stages} go={go} /> : <div className={`l-arena__stage${loading ? " l-skel" : ""}`} />}
-      </div>
+      <ol className="l-preview__buyers" aria-label="Buyer requests">
+        {(rows ?? [0, 1, 2]).map((m, i) => (
+          <li key={i} className={loading ? "l-skel" : undefined}>
+            <span className="l-preview__who">Buyer {"ABC"[i]}</span>
+            <span className="l-preview__kind" title={typeof m === "object" && isWallet(m.actor) ? m.actor : undefined}>
+              {typeof m === "object" && isWallet(m.actor) ? "User wallet" : "PACT agent"}
+            </span>
+            <span className="l-mono">{typeof m === "object" && m.type === "INTENT" ? `${(m.data.lots * 1000).toLocaleString("en-US")} credits` : "1,000 credits"}</span>
+          </li>
+        ))}
+      </ol>
+      <div className="l-preview__join" aria-hidden="true" />
       <div className="l-preview__order">
         <div className="l-preview__order-head">
           <p>Group receipt</p>
           {run ? <span className="l-preview__pill">Settled</span> : null}
         </div>
-        <p className="l-preview__order-sub">
-          Buyers A{hasWallet ? " (user wallet)" : ""}, B and C: one order of {(lots * 1000).toLocaleString("en-US")} market-data API credits
-        </p>
+        <p className="l-preview__order-sub">One order, {(lots * 1000).toLocaleString("en-US")} market-data API credits</p>
         <dl>
           <div>
             <dt>Buying alone</dt>
@@ -150,7 +147,7 @@ export function HeroPreview() {
             <dd>{groupPrice !== null ? formatUsdc(groupPrice) : <Pending loading={loading} />}</dd>
           </div>
           <div>
-            <dt>All-in with fees</dt>
+            <dt>All-in, with fees, swap and gas</dt>
             <dd>{econ ? formatUsdc(econ.coalitionCostUsdc) : <Pending loading={loading} />}</dd>
           </div>
           <div className="l-preview__saved">
@@ -294,9 +291,11 @@ interface Agent {
 }
 
 function AgentStage({ stage, run, stages, go }: { stage: Stage; run: CoalitionProjection; stages: Stage[]; go: (i: number) => void }) {
-  const ordered = buyerOrder(run.events.map((e) => e.message).filter((m) => m.type === "INTENT")).slice(0, 3);
-  const names = ordered.map((m) => nice(m.actor));
-  const firstBuyer = ordered[0]?.actor;
+  const names = run.events
+    .map((e) => e.message)
+    .filter((m) => m.type === "INTENT")
+    .slice(0, 3)
+    .map((m) => nice(m.actor));
   const buyer = (i: number) => names[i] ?? `Buyer ${"ABC"[i]}`;
   const agents: Agent[] = [
     { id: "b0", name: buyer(0), role: "Buyer agent: wants 1 lot", shape: "circle", tone: "cyan" },
@@ -358,7 +357,7 @@ function AgentStage({ stage, run, stages, go }: { stage: Stage; run: CoalitionPr
               <span className="l-agent__eye" />
             </span>
             <span className="l-agent__name" aria-hidden="true">
-              {a.id === "b0" && isWallet(firstBuyer ?? "") ? "User wallet" : a.name.replace(/^Wallet /, "")}
+              {a.name.replace(/^Wallet /, "")}
             </span>
             <span className="l-agent__tip" aria-hidden="true">
               {a.role}
