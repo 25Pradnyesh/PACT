@@ -98,7 +98,12 @@ export function HeroPreview() {
   const groupPrice = run?.coalitionQuoteUsdc ?? null;
   const simulatedSupplier = run ? run.events.some((e) => e.message.type === "COALITION_QUOTE" && e.message.origin === "simulated") : false;
   const loading = !run && (status.kind === "loading" || status.kind === "live");
-  const rows = intents.length ? intents : null;
+  // The person's wallet is buyer A, then the PACT agents in name order.
+  const isWallet = (actor: string) => /^0x[0-9a-fA-F]{40}$/.test(actor);
+  const rows = intents.length
+    ? [...intents].sort((x, y) => Number(isWallet(y.actor)) - Number(isWallet(x.actor)) || nice(x.actor).localeCompare(nice(y.actor)))
+    : null;
+  const savedPct = econ && econ.baselineTotalUsdc > 0n ? Number((econ.netSavingsUsdc * 1000n) / econ.baselineTotalUsdc) / 10 : null;
   const lots = rows ? rows.reduce((s, m) => s + (m.type === "INTENT" ? m.data.lots : 0), 0) : 3;
 
   return (
@@ -117,14 +122,21 @@ export function HeroPreview() {
       <ol className="l-preview__buyers" aria-label="Buyer requests">
         {(rows ?? [0, 1, 2]).map((m, i) => (
           <li key={i} className={loading ? "l-skel" : undefined}>
-            <span>{typeof m === "object" ? nice(m.actor).replace(/^Wallet /, "") : `Buyer ${"ABC"[i]}`}</span>
+            <span className="l-preview__who">Buyer {"ABC"[i]}</span>
+            <span className="l-preview__kind" title={typeof m === "object" && isWallet(m.actor) ? m.actor : undefined}>
+              {typeof m === "object" && isWallet(m.actor) ? "User wallet" : "PACT agent"}
+            </span>
             <span className="l-mono">{typeof m === "object" && m.type === "INTENT" ? `${(m.data.lots * 1000).toLocaleString("en-US")} credits` : "1,000 credits"}</span>
           </li>
         ))}
       </ol>
       <div className="l-preview__join" aria-hidden="true" />
       <div className="l-preview__order">
-        <p className="l-preview__order-head">One order, {(lots * 1000).toLocaleString("en-US")} market-data API credits</p>
+        <div className="l-preview__order-head">
+          <p>Group receipt</p>
+          {run ? <span className="l-preview__pill">Settled</span> : null}
+        </div>
+        <p className="l-preview__order-sub">One order, {(lots * 1000).toLocaleString("en-US")} market-data API credits</p>
         <dl>
           <div>
             <dt>Buying alone</dt>
@@ -143,6 +155,7 @@ export function HeroPreview() {
             <dd>{econ ? formatUsdc(econ.netSavingsUsdc) : <Pending loading={loading} />}</dd>
           </div>
         </dl>
+        {savedPct !== null ? <p className="l-preview__pct">{savedPct}% less than buying alone</p> : null}
       </div>
     </figure>
   );
