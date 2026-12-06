@@ -45,6 +45,7 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   env: rootPublicEnv(),
+  images: { qualities: [75, 90] }, // the hero art is a grainy illustration: 75 smears the grain
   async headers() {
     return [
       {
