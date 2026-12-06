@@ -534,33 +534,47 @@ body {
   height: 100%;
   overflow: visible;
 }
-.l-link-line {
+.l-link-rest {
   fill: none;
   stroke: var(--r-line);
   stroke-width: 1.5;
-  stroke-dasharray: 2 6;
   stroke-linecap: round;
-  transition: stroke 300ms var(--ease-out), stroke-width 300ms var(--ease-out);
 }
-.l-link-line.is-active {
-  stroke: var(--r-active);
+.l-link-line {
+  fill: none;
+  stroke: var(--r-ink);
   stroke-width: 2;
-  stroke-dasharray: none;
+  stroke-linecap: round;
+  stroke-dasharray: 6 7;
+  animation: l-flow 0.9s linear infinite;
 }
-.l-chip rect {
-  fill: var(--r-ink);
+.l-arrow {
+  fill: none;
+  stroke: var(--r-ink);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
-.l-chip text {
+.l-flowlink {
+  animation: l-fade 400ms var(--ease-out) both;
+}
+.l-tag rect {
   fill: var(--r-bg);
+  stroke: var(--r-line);
+}
+.l-tag text {
+  fill: var(--r-ink);
   font: 600 11px var(--l-font);
 }
-.is-breach .l-link-line.is-active,
-.is-breach .l-chip rect {
+.is-breach .l-link-line,
+.is-breach .l-arrow {
   stroke: var(--signal);
-  fill: var(--signal);
 }
-.is-breach .l-link-line.is-active {
-  fill: none;
+@keyframes l-flow {
+  to { stroke-dashoffset: -13; }
+}
+@keyframes l-fade {
+  from { opacity: 0; }
 }
 
 .l-agent {
@@ -630,6 +644,10 @@ body {
   animation: l-blink 4.2s infinite;
 }
 .l-agent__name {
+  position: relative;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: var(--r-card);
   max-width: 22cqw;
   overflow: hidden;
   font-size: max(11px, 2cqw);
@@ -807,8 +825,9 @@ body {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .l-chips {
-    display: none;
+  .l-link-line,
+  .l-flowlink {
+    animation: none;
   }
   .l-agent.is-awake .l-agent__face,
   .l-agent.is-awake .l-agent__eye {
