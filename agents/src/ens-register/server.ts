@@ -41,11 +41,11 @@ const page = (cfg: ReturnType<typeof loadConfig>, js: string) => `<!doctype html
 main{max-width:760px;margin:0 auto;padding:32px 20px}h1{font-size:26px;margin:0 0 4px}p{color:var(--muted);margin:0 0 16px}
 button{font:inherit;font-weight:600;padding:10px 18px;border-radius:8px;border:0;background:var(--accent);color:#fff;cursor:pointer}
 button:disabled{opacity:.5;cursor:default}button:focus-visible,a:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
-#wallet{font-size:14px;margin:16px 0;word-break:break-all}ol{list-style:none;padding:0;margin:16px 0}
+#wallet{font-size:14px;margin:16px 0;overflow-wrap:anywhere}ol{list-style:none;padding:0;margin:16px 0}
 #steps li{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}
 #steps span{flex:none;width:28px;height:28px;border-radius:50%;border:1px solid var(--muted);display:grid;place-items:center;font-size:13px}
 #steps li.done span{background:var(--ok);border-color:var(--ok);color:#fff}#steps li.ready span{border-color:var(--accent);color:var(--accent)}
-#steps li.wait{color:var(--muted)}small{display:block;color:var(--muted);font-size:13px;word-break:break-all}
+#steps li.wait{color:var(--muted)}#steps li>div{min-width:0}small{display:block;color:var(--muted);font-size:13px;overflow-wrap:anywhere}
 #log{font-size:13px;max-height:280px;overflow:auto}#log li{padding:2px 0}#log .ok{color:var(--ok)}#log .err{color:var(--err)}time{color:var(--muted)}
 #result{color:var(--ok);font-weight:600}
 </style></head><body><main>
