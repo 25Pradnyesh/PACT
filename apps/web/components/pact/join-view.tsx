@@ -538,6 +538,9 @@ export function JoinView() {
                 MetaMask<span className="sr-only"> (opens in a new tab)</span>
               </a>
               , then reload this page. PACT never asks for your private key or recovery phrase.
+              <Link href="/#replay" className="mt-3 block font-medium text-brand-ink underline underline-offset-4">
+                No wallet? Watch the recorded run
+              </Link>
             </p>
           ) : !address ? (
             <>

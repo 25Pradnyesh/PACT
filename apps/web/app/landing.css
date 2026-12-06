@@ -121,14 +121,14 @@ body {
 /* ---------- Top: nav + hero on the cobalt sky and mountain artwork ---------- */
 
 .l-top {
-  --art-h: clamp(180px, 29.82vw, 34svh); /* the art's 3072x916 ratio, capped by window height so the hero fits one screen */
+  --art-h: max(220px, 29.82vw); /* the art's own 3072x916 ratio: never cropped; the sky above gives way instead */
   position: relative;
   isolation: isolate;
   overflow: clip;
   background: var(--sky) url("/pact/textures/cobalt-tile.webp");
   background-size: 512px 512px;
   color: var(--on-dark);
-  padding-bottom: calc(var(--art-h) * 0.85);
+  padding-bottom: calc(var(--art-h) * 0.66);
 }
 .l-top::after {
   content: "";
@@ -161,10 +161,13 @@ body {
 .l-top .l-hero__note {
   color: color-mix(in srgb, var(--on-dark) 86%, transparent);
 }
-/* On wide screens the note can run onto the snowy peak; keep it readable there. */
+/* The note can sit over the snowy peak: a sky-blue pill keeps it readable on any width. */
 .l-top .l-hero__note {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--sky) 82%, black);
   color: var(--on-dark);
-  text-shadow: 0 1px 2px rgb(2 30 110 / 0.9), 0 0 12px rgb(2 30 110 / 0.7);
 }
 .l-top .l-btn {
   background: var(--signal);
@@ -309,6 +312,11 @@ body {
   border-radius: 10px;
   font-size: 14px;
 }
+.l-preview__buyers li span:first-child {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .l-preview__buyers li span:last-child {
   color: var(--l-muted);
   font-size: 12px;
@@ -365,11 +373,37 @@ body {
   border-top: 1px solid var(--l-line);
   padding-top: 8px !important;
 }
+.l-preview__saved {
+  align-items: baseline;
+}
 .l-preview__saved dt,
 .l-preview__saved dd {
   color: var(--hill);
   font-weight: 600;
   font-size: 16px;
+}
+.l-preview__saved dd {
+  font-family: var(--l-display);
+  font-size: clamp(26px, 2.4vw, 32px);
+  line-height: 1;
+}
+.l-skel-bar {
+  display: inline-block;
+  width: 72px;
+  height: 0.9em;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--l-line) 70%, transparent);
+  vertical-align: middle;
+  animation: l-pulse 1.2s ease-in-out infinite alternate;
+}
+@keyframes l-pulse {
+  to { opacity: 0.45; }
+}
+.l-navlink--strong {
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
 }
 .l-skel {
   color: transparent;
@@ -825,6 +859,7 @@ body {
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .l-skel-bar,
   .l-link-line,
   .l-flowlink {
     animation: none;
@@ -1070,7 +1105,7 @@ body {
     display: none;
   }
   /* The hero button sits right below on phones; a second one here only wraps the nav. */
-  .l-btn--nav {
+  .l-navlink--strong {
     display: none;
   }
   .l-steps {
