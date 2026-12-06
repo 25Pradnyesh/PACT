@@ -119,6 +119,66 @@ body {
   text-decoration-thickness: 2px;
 }
 
+/* ---------- Top: nav + hero on the cobalt sky and mountain artwork ---------- */
+
+.l-top {
+  --art-h: max(220px, 29.82vw); /* the art's own 3072x916 ratio, never cropped vertically on wide screens */
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  background: var(--sky) url("/pact/textures/cobalt-tile.webp");
+  background-size: 512px 512px;
+  color: var(--on-dark);
+  padding-bottom: calc(var(--art-h) * 0.72);
+}
+.l-top::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: url("/pact/textures/grain-tile.png");
+  background-size: 512px 512px;
+  mix-blend-mode: overlay;
+  pointer-events: none;
+}
+.l-top__art {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: -1;
+  width: 100%;
+  height: var(--art-h);
+  object-fit: cover;
+  object-position: 50% 100%;
+  mask-image: linear-gradient(to bottom, transparent, #000 4%);
+}
+.l-top .l-navlink,
+.l-top .l-mark,
+.l-top .l-hero__actions .l-link {
+  color: var(--on-dark);
+}
+.l-top .l-hero__line,
+.l-top .l-hero__note {
+  color: color-mix(in srgb, var(--on-dark) 86%, transparent);
+}
+.l-top .l-btn {
+  background: var(--signal);
+}
+.l-top .l-btn:hover {
+  background: #a82c0a;
+}
+.l-top .l-btn:focus-visible,
+.l-top .l-link:focus-visible,
+.l-top .l-navlink:focus-visible,
+.l-top .l-mark:focus-visible {
+  outline-color: var(--on-dark);
+}
+.l-top .l-preview {
+  color: var(--l-ink);
+  box-shadow: 0 18px 50px rgb(2 30 110 / 0.35);
+}
+
 /* ---------- Nav ---------- */
 
 .l-nav {
@@ -296,19 +356,6 @@ body {
 .l-skel {
   color: transparent;
   background: color-mix(in srgb, var(--l-line) 45%, transparent);
-}
-
-/* Decorative strip: dimensions reserved, so nothing above shifts while it loads */
-.l-strip {
-  height: clamp(96px, 14vw, 180px);
-  overflow: hidden;
-}
-.l-strip__art {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 50% 40%;
 }
 
 /* ---------- Sections ---------- */
