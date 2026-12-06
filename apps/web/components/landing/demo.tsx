@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { CoalitionProjection } from "@pact/core";
+import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw } from "lucide-react";
 import { DecisionPanel } from "@/components/pact/decision-panel";
 import { ReceiptPanel } from "@/components/pact/receipt-panel";
 import { formatUsdc } from "@/lib/format";
@@ -182,36 +183,52 @@ function StageBody({ stage }: { stage: Stage }) {
   );
 }
 
-/* ---- Flow diagram (plain SVG; dots are SMIL animateMotion, hidden under reduced motion) ---- */
+/* ---- Agent stage: characters on a soft card; token chips ride the links (SMIL, hidden under reduced motion) ---- */
 
-const BUYER_Y = [44, 150, 256];
 type NodeId = "b0" | "b1" | "b2" | "escrow" | "uw" | "treasury" | "supplier";
-interface Flow {
+type Shape = "circle" | "squircle" | "hex" | "vault" | "blob";
+
+const POS: Record<NodeId, [number, number]> = {
+  b0: [84, 74],
+  b1: [84, 180],
+  b2: [84, 286],
+  escrow: [310, 180],
+  uw: [440, 56],
+  treasury: [440, 304],
+  supplier: [548, 180],
+};
+
+interface Link {
   d: string;
-  /** Edges sharing a group light up together. */
+  /** Links sharing a group light up together. */
   g: string;
-  /** Draw the base line for this flow (one flow per group does). */
+  /** Draw the base line (one link per group does). */
   line?: boolean;
+  chip: string;
   on: StageKey[];
 }
 
-const FLOWS: Flow[] = [
-  ...BUYER_Y.flatMap((cy, i): Flow[] => [
-    { g: `bus${i}`, d: `M8,${cy} H4 V292 H530 V174`, on: ["match"] },
-    { g: `bus${i}`, d: `M530,174 V292 H4 V${cy} H8`, line: true, on: ["quote", "deliver"] },
-    { g: `fund${i}`, d: `M140,${cy} L214,${44 + 8 * i}`, line: true, on: ["fund"] },
+const REQ = ["M84,74 Q300,60 548,180", "M84,180 L548,180", "M84,286 Q300,300 548,180"];
+const REQ_BACK = ["M548,180 Q300,60 84,74", "M548,180 L84,180", "M548,180 Q300,300 84,286"];
+
+const LINKS: Link[] = [
+  ...[0, 1, 2].flatMap((i): Link[] => [
+    { g: `req${i}`, d: REQ[i]!, line: true, chip: "1 lot", on: ["match"] },
+    { g: `req${i}`, d: REQ_BACK[i]!, chip: "quote", on: ["quote"] },
+    { g: `req${i}`, d: REQ_BACK[i]!, chip: "data", on: ["deliver"] },
+    { g: `fund${i}`, d: `M84,${POS[`b${i}` as NodeId][1]} Q200,${POS[`b${i}` as NodeId][1]} 310,180`, line: true, chip: "HBAR", on: ["fund"] },
   ]),
-  { g: "uw", d: "M272,126 V68", line: true, on: ["fund"] },
-  { g: "uw", d: "M272,68 V126", on: ["settle"] },
-  { g: "br", d: "M330,40 H372 V248 H330", line: true, on: ["settle"] },
-  { g: "ts", d: "M330,268 H470 V174", line: true, on: ["deliver"] },
+  { g: "uw", d: "M440,56 L310,180", line: true, chip: "bond", on: ["fund"] },
+  { g: "uw", d: "M310,180 L440,56", chip: "bond back", on: ["settle"] },
+  { g: "tr", d: "M310,180 L440,304", line: true, chip: "HBAR", on: ["deliver", "settle"] },
+  { g: "ts", d: "M440,304 Q530,300 548,180", line: true, chip: "USDC", on: ["deliver"] },
 ];
 
 const ACTIVE_NODES: Record<StageKey, NodeId[]> = {
-  match: ["b0", "b1", "b2"],
+  match: ["b0", "b1", "b2", "supplier"],
   quote: ["b0", "b1", "b2", "supplier"],
   fund: ["b0", "b1", "b2", "escrow", "uw"],
-  deliver: ["b0", "b1", "b2", "treasury", "supplier"],
+  deliver: ["b0", "b1", "b2", "escrow", "treasury", "supplier"],
   settle: ["escrow", "uw", "treasury"],
 };
 
@@ -223,54 +240,80 @@ const FLOW_TEXT: Record<StageKey, string> = {
   settle: "PactEscrow releases the underwriter's collateral and settles with the treasury",
 };
 
-function Node({ x, y, w, title, sub, active }: { x: number; y: number; w: number; title: string; sub?: string; active: boolean }) {
-  return (
-    <g className={`l-flow__node${active ? " is-active" : ""}`}>
-      <rect x={x} y={y} width={w} height={48} rx={10} />
-      <text x={x + w / 2} y={sub ? y + 21 : y + 29} textAnchor="middle" className="l-flow__t">
-        {title}
-      </text>
-      {sub ? (
-        <text x={x + w / 2} y={y + 38} textAnchor="middle" className="l-flow__sub">
-          {sub}
-        </text>
-      ) : null}
-    </g>
-  );
+interface Agent {
+  id: NodeId;
+  name: string;
+  role: string;
+  shape: Shape;
+  tone: string;
 }
 
-function FlowDiagram({ stage, run }: { stage: Stage; run: CoalitionProjection }) {
+function AgentStage({ stage, run, stages, go }: { stage: Stage; run: CoalitionProjection; stages: Stage[]; go: (i: number) => void }) {
   const names = run.events
     .map((e) => e.message)
     .filter((m) => m.type === "INTENT")
     .slice(0, 3)
     .map((m) => nice(m.actor));
   const buyer = (i: number) => names[i] ?? `Buyer ${"ABC"[i]}`;
+  const agents: Agent[] = [
+    { id: "b0", name: buyer(0), role: "Buyer agent: wants 1 lot", shape: "circle", tone: "cyan" },
+    { id: "b1", name: buyer(1), role: "Buyer agent: wants 1 lot", shape: "squircle", tone: "green" },
+    { id: "b2", name: buyer(2), role: "Buyer agent: wants 1 lot", shape: "circle", tone: "violet" },
+    { id: "escrow", name: "PactEscrow", role: "Contract that holds every deposit", shape: "vault", tone: "ink" },
+    { id: "uw", name: "Underwriter", role: "Posts collateral that pays buyers if delivery fails", shape: "hex", tone: "pink" },
+    { id: "treasury", name: "Treasury", role: "Swaps HBAR for USDC on SaucerSwap behind five limits", shape: "blob", tone: "amber" },
+    { id: "supplier", name: "Supplier", role: "Sells the data and commits its hash on-chain", shape: "squircle", tone: "blue" },
+  ];
   const on = ACTIVE_NODES[stage.key];
-  const live = FLOWS.filter((f) => f.on.includes(stage.key));
-  const groups = new Set(live.map((f) => f.g));
-  const label = `Flow diagram, step ${stage.title}: ${FLOW_TEXT[stage.key]}. Buyers: ${[0, 1, 2].map(buyer).join(", ")}.`;
+  const live = LINKS.filter((l) => l.on.includes(stage.key));
+  const groups = new Set(live.map((l) => l.g));
+  const label = `Step ${stage.title}: ${FLOW_TEXT[stage.key]}. Buyers: ${[0, 1, 2].map(buyer).join(", ")}.`;
 
   return (
-    <svg className={`l-flow${stage.tone === "breach" ? " is-breach" : ""}`} viewBox="0 0 560 300" role="img" aria-label={label}>
-      {FLOWS.filter((f) => f.line).map((f) => (
-        <path key={f.g + f.d} d={f.d} className={`l-flow__edge${groups.has(f.g) ? " is-active" : ""}`} />
-      ))}
-      {[0, 1, 2].map((i) => (
-        <Node key={i} x={8} y={BUYER_Y[i]! - 24} w={132} title={buyer(i).replace(/^Wallet /, "")} active={on.includes(`b${i}` as NodeId)} />
-      ))}
-      <Node x={214} y={20} w={116} title="PactEscrow" sub="Escrow contract" active={on.includes("escrow")} />
-      <Node x={214} y={126} w={116} title="Underwriter" sub="Collateral" active={on.includes("uw")} />
-      <Node x={214} y={232} w={116} title="Treasury" sub="SaucerSwap" active={on.includes("treasury")} />
-      <Node x={424} y={126} w={128} title="Supplier" sub="PACT Data" active={on.includes("supplier")} />
-      <g key={stage.key}>
-        {live.map((f) => (
-          <circle key={f.d} r={5} className="l-flow__dot">
-            <animateMotion dur="2.2s" repeatCount="indefinite" path={f.d} />
-          </circle>
+    <div className={`l-arena__stage${stage.tone === "breach" ? " is-breach" : ""}`}>
+      <svg className="l-links" viewBox="0 0 640 360" role="img" aria-label={label}>
+        {LINKS.filter((l) => l.line).map((l) => (
+          <path key={l.d} d={l.d} className={`l-link-line${groups.has(l.g) ? " is-active" : ""}`} />
         ))}
-      </g>
-    </svg>
+        <g key={stage.key} className="l-chips">
+          {live.map((l, n) => (
+            <g key={l.d + l.chip} className="l-chip">
+              <rect x={-(l.chip.length * 3.4 + 9)} y={-10} width={l.chip.length * 6.8 + 18} height={20} rx={10} />
+              <text textAnchor="middle" y={4}>
+                {l.chip}
+              </text>
+              <animateMotion dur="2.6s" begin={`${(n % 3) * 0.35}s`} repeatCount="indefinite" path={l.d} keyPoints="0;1" keyTimes="0;1" calcMode="spline" keySplines="0.45 0 0.25 1" />
+            </g>
+          ))}
+        </g>
+      </svg>
+      {agents.map((a) => {
+        const awake = on.includes(a.id);
+        const first = stages.findIndex((s) => ACTIVE_NODES[s.key].includes(a.id));
+        const [x, y] = POS[a.id];
+        return (
+          <button
+            key={a.id}
+            type="button"
+            className={`l-agent l-agent--${a.shape} l-agent--${a.tone}${a.id.startsWith("b") ? " l-agent--buyer" : ""}${awake ? " is-awake" : ""}`}
+            style={{ left: `${(x / 640) * 100}%`, top: `${(y / 360) * 100}%` }}
+            onClick={() => (awake || first < 0 ? undefined : go(first))}
+            aria-label={`${a.name}. ${a.role}.${awake ? " Working in this step." : first >= 0 ? ` Show its first step, ${stages[first]!.title}.` : ""}`}
+          >
+            <span className="l-agent__face" aria-hidden="true">
+              <span className="l-agent__eye" />
+              <span className="l-agent__eye" />
+            </span>
+            <span className="l-agent__name" aria-hidden="true">
+              {a.name.replace(/^Wallet /, "")}
+            </span>
+            <span className="l-agent__tip" aria-hidden="true">
+              {a.role}
+            </span>
+          </button>
+        );
+      })}
+    </div>
   );
 }
 
@@ -322,43 +365,46 @@ export function ReplaySection() {
               </div>
             </div>
 
-            <div className="l-replay__toolbar">
-            <ol className="l-stepper" aria-label="Replay stages">
-              {stages.map((s, i) => (
-                <li key={s.key}>
-                  <button
-                    type="button"
-                    onClick={() => go(i)}
-                    aria-current={i === index ? "step" : undefined}
-                    className={`l-step${i === index ? " is-current" : ""}${s.done ? " is-done" : ""}${s.tone === "breach" ? " is-breach" : ""}`}
-                  >
-                    <span className="l-step__n">{i + 1}</span>
-                    {s.title}
-                  </button>
-                </li>
-              ))}
-            </ol>
-
-            <div className="l-replay__controls">
-              <button type="button" className="l-btn l-btn--quiet" onClick={() => go(Math.max(0, index - 1))} disabled={index === 0}>
-                Previous
-              </button>
-              <button type="button" className="l-btn l-btn--quiet" onClick={togglePlay} aria-pressed={playing}>
-                {playing ? "Pause" : index >= stages.length - 1 ? "Replay from start" : "Play"}
-              </button>
-              <button type="button" className="l-btn l-btn--quiet" onClick={() => go(Math.min(stages.length - 1, index + 1))} disabled={index >= stages.length - 1}>
-                Next
-              </button>
-            </div>
-            </div>
-
             <p className="l-sr" aria-live="polite">
               {stage ? `Stage ${index + 1} of ${stages.length}: ${stage.title}. ${stage.summary}` : ""}
             </p>
             {stage ? (
               <>
                 <div className="l-replay__grid">
-                  <FlowDiagram stage={stage} run={run} />
+                  <div className="l-arena">
+                    <AgentStage stage={stage} run={run} stages={stages} go={go} />
+                    <div className="l-player">
+                      <p className="l-player__now">
+                        <span className="l-player__n">{String(index + 1).padStart(2, "0")}</span>
+                        <strong>{stage.title}</strong>
+                      </p>
+                      <ol className="l-player__steps" aria-label="Replay stages">
+                        {stages.map((s, i) => (
+                          <li key={s.key}>
+                            <button
+                              type="button"
+                              onClick={() => go(i)}
+                              aria-current={i === index ? "step" : undefined}
+                              aria-label={`Step ${i + 1}: ${s.title}`}
+                              title={s.title}
+                              className={`l-dash${i <= index ? " is-on" : ""}${s.tone === "breach" ? " is-breach" : ""}`}
+                            />
+                          </li>
+                        ))}
+                      </ol>
+                      <div className="l-player__ctl">
+                        <button type="button" className="l-round" onClick={() => go(Math.max(0, index - 1))} disabled={index === 0} aria-label="Previous step">
+                          <ChevronLeft size={18} aria-hidden="true" />
+                        </button>
+                        <button type="button" className="l-round l-round--main" onClick={togglePlay} aria-label={playing ? "Pause" : index >= stages.length - 1 ? "Replay from start" : "Play"}>
+                          {playing ? <Pause size={18} aria-hidden="true" /> : index >= stages.length - 1 ? <RotateCcw size={18} aria-hidden="true" /> : <Play size={18} aria-hidden="true" />}
+                        </button>
+                        <button type="button" className="l-round" onClick={() => go(Math.min(stages.length - 1, index + 1))} disabled={index >= stages.length - 1} aria-label="Next step">
+                          <ChevronRight size={18} aria-hidden="true" />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
                   <StageBody stage={stage} />
                 </div>
                 {stage.key === "deliver" ? (
