@@ -1,4 +1,4 @@
-import { CoalitionState } from "@pact/core";
+import { CoalitionState, deliveryHash, deliverySpecSchema, fetchDeliverySnapshot, type DeliverySpec } from "@pact/core";
 import {
   BaseError,
   ContractFunctionRevertedError,
@@ -14,7 +14,8 @@ import {
   type EIP1193Provider,
   type Hex,
 } from "viem";
-import type { EscrowSnapshot } from "@/lib/escrow";
+import type { EscrowSnapshot } from "./escrow";
+import { PUBLIC_ENV } from "./public-env";
 
 /** Browser wallet (MetaMask) helpers for joining a group buy. The page never sees a private key. */
 
@@ -168,6 +169,12 @@ const ESCROW_ABI = parseAbi([
   "error WrongState(uint8 expected, uint8 actual)",
 ]);
 
+/** The page signs only to the escrow it was built with, never to an address from the API or localStorage. */
+export function assertPinnedEscrow(escrow: Address, pinned: string | undefined = PUBLIC_ENV.escrowAddress): void {
+  if (!pinned || !isAddress(pinned)) throw new Error("This site has no escrow address configured, so it will not ask you to sign.");
+  if (escrow.toLowerCase() !== pinned.toLowerCase()) throw new Error("The payment address does not match PACT's escrow. Nothing was sent.");
+}
+
 const walletFor = (p: EIP1193Provider, account: Address) => createWalletClient({ account, chain: HEDERA_TESTNET, transport: custom(p) });
 
 /**
@@ -183,6 +190,7 @@ async function signAndWait(write: () => Promise<Hex>, onSent: (hash: Hex) => voi
 }
 
 export async function sendDeposit(p: EIP1193Provider, account: Address, escrow: Address, coalitionId: Hex, shareTinybar: bigint, onSent: (h: Hex) => void) {
+  assertPinnedEscrow(escrow);
   const { request } = await publicClient.simulateContract({
     account,
     address: escrow,
@@ -195,6 +203,7 @@ export async function sendDeposit(p: EIP1193Provider, account: Address, escrow: 
 }
 
 export async function sendConfirmReceipt(p: EIP1193Provider, account: Address, escrow: Address, coalitionId: Hex, deliveryHash: Hex, onSent: (h: Hex) => void) {
+  assertPinnedEscrow(escrow);
   const { request } = await publicClient.simulateContract({
     account,
     address: escrow,
@@ -203,6 +212,11 @@ export async function sendConfirmReceipt(p: EIP1193Provider, account: Address, e
     args: [coalitionId, deliveryHash],
   });
   return signAndWait(() => walletFor(p, account).writeContract(request), onSent);
+}
+
+/** Re-fetches the delivered public data and hashes it in this browser. The receipt is signed with this hash, never the server's. */
+export async function hashDeliveryLocally(spec: DeliverySpec): Promise<Hex> {
+  return deliveryHash(await fetchDeliverySnapshot(spec, PUBLIC_ENV.mirrorUrl)) as Hex;
 }
 
 /** Re-checks a hash whose outcome we lost (timeout, reload). null = still not mined. */
@@ -237,7 +251,7 @@ export type JoinSession = {
 };
 
 export type AdvanceNext = "user-deposit" | "working" | "user-receipt" | "done";
-export type Advance = { state: CoalitionState; next: AdvanceNext; detail: string; deliveryHash?: Hex };
+export type Advance = { state: CoalitionState; next: AdvanceNext; detail: string; deliveryHash?: Hex; spec?: DeliverySpec };
 
 const obj = (v: unknown): Record<string, unknown> => {
   if (!v || typeof v !== "object") throw new Error("Unexpected server response");
@@ -287,6 +301,7 @@ export function parseAdvance(v: unknown): Advance {
     next: o.next as AdvanceNext,
     detail: typeof o.detail === "string" ? o.detail : "",
     deliveryHash: isBytes32(o.deliveryHash) ? o.deliveryHash : undefined,
+    spec: o.spec === undefined ? undefined : deliverySpecSchema.safeParse(o.spec).data,
   };
 }
 

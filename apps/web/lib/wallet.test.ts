@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CoalitionState } from "@pact/core";
 import { InsufficientFundsError, UserRejectedRequestError } from "viem";
-import { classifyTxError, formatCountdown, isHederaTestnet, parseAdvance, parseAmount, parseJoinInfo, parseJoinResponse, parseJoinSession, secondsLeft, stageProgress, tinybarToWei, weiToTinybar } from "./wallet";
+import { assertPinnedEscrow, classifyTxError, formatCountdown, isHederaTestnet, parseAdvance, parseAmount, parseJoinInfo, parseJoinResponse, parseJoinSession, secondsLeft, stageProgress, tinybarToWei, weiToTinybar } from "./wallet";
 
 describe("tinybarToWei", () => {
   it("scales 8-dp tinybars to 18-dp weibars exactly", () => {
@@ -99,5 +99,16 @@ describe("payload parsers", () => {
     });
     expect(info.product.groupPricePerLotUsdc).toBe(8_000_000n);
     expect(info.open).toBe(false);
+  });
+});
+
+describe("assertPinnedEscrow", () => {
+  const pinned = "0x3a2450c1f37f688e3160ef1399c551f4af44e3a8";
+  it("allows the configured escrow in any case", () => {
+    expect(() => assertPinnedEscrow("0x3A2450C1F37F688E3160EF1399C551F4AF44E3A8", pinned)).not.toThrow();
+  });
+  it("refuses any other address, and refuses when nothing is configured", () => {
+    expect(() => assertPinnedEscrow("0x000000000000000000000000000000000000dead", pinned)).toThrow(/does not match/);
+    expect(() => assertPinnedEscrow(pinned, undefined)).toThrow(/no escrow/);
   });
 });

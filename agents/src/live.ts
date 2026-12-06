@@ -7,7 +7,7 @@
 import { TINYBAR_PER_HBAR, allocate, deliveryHash, deliverySpecSchema, fetchDeliverySnapshot, type DeliverySpec } from "@pact/core";
 import { getAddress, isAddress, keccak256, toHex } from "viem";
 import { UNDERWRITER_ENS, planCoalition, underwriterDecides } from "./agents.js";
-import { publicClient, tinybarToWeibar, weibarToTinybar } from "./lib/chain.js";
+import { publicClient, tinybarToWeibar, walletFor, weibarToTinybar } from "./lib/chain.js";
 import { confirm, escrowAddress, escrowAs } from "./lib/escrow.js";
 import { need } from "./lib/env.js";
 import { EvidenceLog } from "./lib/hcs.js";
@@ -33,6 +33,8 @@ export interface AdvanceResult {
   next: Next;
   detail: string;
   deliveryHash?: `0x${string}`;
+  /** What was delivered, so the user's browser can re-fetch and hash it before confirming. */
+  spec?: DeliverySpec;
 }
 
 const evm = (role: string) => getAddress(need(`${role}_EVM`));
@@ -158,7 +160,16 @@ export async function advance(idRaw: string): Promise<AdvanceResult> {
   let c = await read();
   const state = () => STATES[c.state] ?? "None";
   if (state() === "None") throw new UserError("No such coalition on the escrow");
-  if (getAddress(c.buyers[1]) !== evm("BUYER_B")) throw new UserError("This coalition was not opened from the website");
+  // Anyone can create a coalition on the escrow and choose its shares and treasury. Only act on ours: opened by the
+  // operator key (so the terms are ones we priced) and wired to our own agents.
+  const ours =
+    getAddress(c.orchestrator) === walletFor("HEDERA_OPERATOR").account!.address &&
+    getAddress(c.buyers[1]) === evm("BUYER_B") &&
+    getAddress(c.buyers[2]) === evm("BUYER_C") &&
+    getAddress(c.supplier) === evm("SUPPLIER") &&
+    getAddress(c.underwriter) === evm("UNDERWRITER") &&
+    getAddress(c.treasury) === evm("TREASURY");
+  if (!ours) throw new UserError("This coalition was not opened by PACT");
 
   const log = new EvidenceLog();
   let justDelivered: DeliverySpec | undefined;
@@ -249,7 +260,7 @@ export async function advance(idRaw: string): Promise<AdvanceResult> {
         }
         c = await read();
       }
-      if (state() === "Delivered") return { state: state(), next: "user-receipt", detail: "Delivered. Check the hash and confirm receipt.", deliveryHash: c.deliveryHash };
+      if (state() === "Delivered") return { state: state(), next: "user-receipt", detail: "Delivered. Check the hash and confirm receipt.", deliveryHash: c.deliveryHash, spec };
     }
 
     if (state() === "Settled" && c.confirmed[0] && !(await alreadyPublished(id, "SETTLED"))) {

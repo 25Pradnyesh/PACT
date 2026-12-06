@@ -26,6 +26,7 @@ import {
   readChainId,
   secondsLeft,
   sendConfirmReceipt,
+  hashDeliveryLocally,
   sendDeposit,
   stageProgress,
   txStatus,
@@ -275,7 +276,22 @@ export function JoinView() {
   async function onConfirmReceipt() {
     if (!provider || !address || !session || !adv?.deliveryHash) return;
     const js = session;
-    const hash = adv.deliveryHash;
+    if (!adv.spec) {
+      setTx({ kind: "error", err: "other", message: "The delivery details are not available yet, so the data cannot be checked. Try again in a moment." });
+      return;
+    }
+    setTx({ kind: "signing", what: "Fetching the delivered data and checking its hash in your browser…" });
+    let hash: Hex;
+    try {
+      hash = await hashDeliveryLocally(adv.spec);
+    } catch {
+      setTx({ kind: "error", err: "other", message: "Could not fetch the delivered data from the Hedera mirror node. Try again." });
+      return;
+    }
+    if (hash !== adv.deliveryHash.toLowerCase()) {
+      setTx({ kind: "error", err: "other", message: "The data you fetched does not match the committed hash. Do not confirm receipt." });
+      return;
+    }
     await sign(
       "Confirm the receipt in MetaMask…",
       (onSent) => sendConfirmReceipt(provider, address, js.escrow, js.coalitionId, hash, onSent),
