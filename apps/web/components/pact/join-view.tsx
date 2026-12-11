@@ -389,6 +389,20 @@ export function JoinView() {
   const shownTx: Tx = !address || wrongAccount || finished ? { kind: "idle" } : tx;
   const showTrack = !!session && !!adv && deposited;
 
+  // Ready through Breached requires all deposits. Working also confirms the user's deposit.
+  const agentsJoined = !!adv && adv.state >= CoalitionState.Ready && adv.state <= CoalitionState.Breached;
+  const groupPrice = info ? formatUsdc(info.product.groupPricePerLotUsdc) : null;
+  const seats = [
+    {
+      label: "Seat A · You",
+      detail: address ? <span className="font-mono">{truncateHex(address)}</span> : "Not connected",
+      joined: agentsJoined || adv?.next === "working",
+    },
+    { label: "Seat B", detail: "PACT buyer agent", joined: agentsJoined },
+    { label: "Seat C", detail: "PACT buyer agent", joined: agentsJoined },
+  ];
+  const hasTestHbar = !!address && balance !== null && balance > 0n && share !== undefined && !insufficient;
+
   const txStatusLine =
     shownTx.kind === "signing" ? shownTx.what
     : shownTx.kind === "pending" ? "Transaction sent. Waiting for Hedera to confirm it…"
@@ -508,7 +522,110 @@ export function JoinView() {
       ) : null}
 
       <div className={cn("grid gap-5 lg:grid-cols-2", showTrack && "mt-5")}>
-        <Panel aria-labelledby="join-product">
+        <div className="flex min-w-0 flex-col gap-5">
+          <Panel aria-labelledby="join-wallet">
+            <PanelTitle>
+              <span id="join-wallet">Your wallet</span>
+            </PanelTitle>
+            {provider === undefined ? null : provider === null ? (
+              <p className="text-[14px] text-ink-muted">
+                No browser wallet found. Install{" "}
+                <a href="https://metamask.io" target="_blank" rel="noreferrer" className="font-medium text-brand-ink underline underline-offset-4">
+                  MetaMask<span className="sr-only"> (opens in a new tab)</span>
+                </a>
+                , then reload this page. PACT never asks for your private key or recovery phrase.
+                <Link href="/#replay" className="mt-3 block font-medium text-brand-ink underline underline-offset-4">
+                  No wallet? Watch the recorded run
+                </Link>
+              </p>
+            ) : !address ? (
+              <>
+                <p className="mb-3 text-[14px] text-ink-muted">Connect MetaMask to see your balance. Nothing is signed or sent yet.</p>
+                <button type="button" className={cn(PRIMARY, "min-h-12 w-full px-6 text-[16px] sm:w-auto")} onClick={onConnect}>
+                  Connect MetaMask
+                </button>
+                <p className="mt-4 text-[13px] leading-relaxed text-ink-muted">
+                  MetaMask may warn about new websites. PACT only ever asks you to sign two calls on Hedera Testnet (chain 296): a
+                  deposit of your share and a receipt confirmation, both to the escrow
+                  {PUBLIC_ENV.escrowAddress ? <span className="font-mono"> {truncateHex(PUBLIC_ENV.escrowAddress)}</span> : null}. Reject anything else.
+                </p>
+              </>
+            ) : (
+              <>
+                <dl>
+                  <Row label="Address" value={<span className="font-mono text-[13px]">{truncateHex(address)}</span>} />
+                  <Row label="Network" value={rightNetwork ? <Pill tone="green">Hedera testnet</Pill> : <Pill tone="amber">Wrong network</Pill>} />
+                  <Row label="Balance" value={balance === null ? "Reading…" : formatHbar(balance, 4)} />
+                </dl>
+                <div className="mt-3 flex flex-wrap gap-3">
+                  <button type="button" className={cn(BTN, "border border-engrave text-ink hover:bg-secondary")} onClick={() => void onDisconnect()} disabled={locked}>
+                    Disconnect wallet
+                  </button>
+                </div>
+                {wrongAccount ? (
+                  <p role="alert" className="mt-3 text-[14px] text-seal">
+                    Switch MetaMask to the account you used to join to continue your purchase.
+                  </p>
+                ) : null}
+              </>
+            )}
+            {walletError ? (
+              <p role="alert" className="mt-3 text-[14px] text-seal">{walletError}</p>
+            ) : null}
+          </Panel>
+
+          <Panel aria-labelledby="join-group" className={info ? "lg:grow" : undefined}>
+            <PanelTitle>
+              <span id="join-group">Your group</span>
+            </PanelTitle>
+            <ul aria-label="Group seats" className="divide-y divide-engrave/70">
+              {seats.map(({ label, detail, joined }) => (
+                <li key={label} data-origin="real" className="grid grid-cols-[minmax(0,1fr)_auto_4rem] items-center gap-2 py-2 first:pt-0 sm:gap-3">
+                  <div>
+                    <p className="text-[14px] font-medium text-ink">{label}</p>
+                    <p className="text-[13px] text-ink-muted">{detail}</p>
+                  </div>
+                  <span className="text-[14px] whitespace-nowrap text-ink-muted tabular-nums" data-origin={groupPrice ? "simulated" : undefined}>
+                    {groupPrice ? (
+                      <><span className="sr-only">Share: </span>{groupPrice}</>
+                    ) : (
+                      <><span aria-hidden="true">—</span><span className="sr-only">{infoError ? "Share unavailable" : "Share loading"}</span></>
+                    )}
+                  </span>
+                  <Pill tone={joined ? "green" : "grey"} className="justify-center">
+                    {joined ? "Joined" : "Waiting"}
+                  </Pill>
+                </li>
+              ))}
+            </ul>
+
+            <div className="mt-3 border-t border-engrave pt-4">
+              <h3 id="join-checklist" className="mb-1 text-[15px] font-semibold text-ink">Before you start</h3>
+              <ul aria-labelledby="join-checklist" className="space-y-1">
+                <ChecklistItem complete={!!provider}>MetaMask installed</ChecklistItem>
+                <ChecklistItem complete={!!provider && rightNetwork}>
+                  {address && !rightNetwork ? (
+                    <button type="button" className={cn(LINK, "min-h-8 text-left")} onClick={onSwitch}>
+                      Switch to Hedera testnet
+                    </button>
+                  ) : (
+                    <span>Hedera Testnet</span>
+                  )}
+                  <span className="text-ink-muted">(chain 296)</span>
+                </ChecklistItem>
+                <ChecklistItem complete={hasTestHbar}>
+                  <span>Test HBAR in your wallet</span>
+                  <a href="https://portal.hedera.com/faucet" target="_blank" rel="noreferrer" className={cn(LINK, "min-h-8 underline")}>
+                    Get test HBAR <ExternalLink className="size-3.5" aria-hidden="true" />
+                    <span className="sr-only">(opens in a new tab)</span>
+                  </a>
+                </ChecklistItem>
+              </ul>
+            </div>
+          </Panel>
+        </div>
+
+        <Panel aria-labelledby="join-product" className={info ? "lg:flex lg:flex-col" : "lg:self-start"}>
           <PanelTitle>
             <span id="join-product">1,000 market-data API credits from PACT Data</span>
           </PanelTitle>
@@ -518,122 +635,65 @@ export function JoinView() {
             <p role="status" className="text-[14px] text-ink-muted">Loading the offer…</p>
           ) : (
             <>
-              <dl>
+              <dl className="lg:grid lg:grow lg:auto-rows-fr lg:[&>div]:items-center">
                 <Row label="Price buying alone" value={formatUsdc(info.product.baselinePerLotUsdc)} />
-                <Row label="Group price per buyer" value={<span className="text-note">{formatUsdc(info.product.groupPricePerLotUsdc)}</span>} />
+                <Row label="Group price per buyer" value={<span className="text-note">{groupPrice}</span>} />
                 <Row label="Your share, paid in test HBAR" value={formatHbar(share ?? info.shareTinybar, 8)} strong />
                 <Row label="Buyers needed" value={info.buyersNeeded} />
                 <Row label="Funding window" value={`${Math.round(info.fundingWindowSec / 60)} min`} />
               </dl>
-              <p className="mt-2 text-[13px] text-ink-muted">
-                Fixed for this group: your third of the {formatUsdc(info.product.groupPricePerLotUsdc * BigInt(info.buyersNeeded))} group price, converted to HBAR at the live SaucerSwap rate, plus your part of the underwriter fee. The escrow only accepts this exact amount.
-              </p>
-              <ul className="mt-3 list-disc space-y-1 pl-5 text-[14px] text-ink-muted">
-                <li>You take one seat. The other two are filled by PACT&apos;s own buyer agents, not by other people.</li>
-                <li>If the group is not fully funded and underwritten before the deadline, the escrow refunds your deposit after the deadline.</li>
-                <li>Your HBAR goes to the PactEscrow contract, not to PACT.</li>
-              </ul>
-              {!info.open ? (
-                <p role="alert" className="mt-3 text-[14px] text-seal">Joining is closed right now{info.reason ? `: ${info.reason}` : "."}</p>
-              ) : null}
-            </>
-          )}
-        </Panel>
-
-        <div className="order-first flex flex-col gap-5">
-        <Panel aria-labelledby="join-wallet">
-          <PanelTitle>
-            <span id="join-wallet">Your wallet</span>
-          </PanelTitle>
-          {provider === undefined ? null : provider === null ? (
-            <p className="text-[14px] text-ink-muted">
-              No browser wallet found. Install{" "}
-              <a href="https://metamask.io" target="_blank" rel="noreferrer" className="font-medium text-brand-ink underline underline-offset-4">
-                MetaMask<span className="sr-only"> (opens in a new tab)</span>
-              </a>
-              , then reload this page. PACT never asks for your private key or recovery phrase.
-              <Link href="/#replay" className="mt-3 block font-medium text-brand-ink underline underline-offset-4">
-                No wallet? Watch the recorded run
-              </Link>
-            </p>
-          ) : !address ? (
-            <>
-              <p className="mb-3 text-[14px] text-ink-muted">Connect MetaMask to see your balance. Nothing is signed or sent yet.</p>
-              <button type="button" className={cn(PRIMARY, "min-h-12 w-full px-6 text-[16px] sm:w-auto")} onClick={onConnect}>
-                Connect MetaMask
-              </button>
-              <p className="mt-4 text-[13px] leading-relaxed text-ink-muted">
-                MetaMask may warn about new websites. PACT only ever asks you to sign two calls on Hedera Testnet (chain 296): a
-                deposit of your share and a receipt confirmation, both to the escrow
-                {PUBLIC_ENV.escrowAddress ? <span className="font-mono"> {truncateHex(PUBLIC_ENV.escrowAddress)}</span> : null}. Reject anything else.
-              </p>
-            </>
-          ) : (
-            <>
-              <dl>
-                <Row label="Address" value={<span className="font-mono text-[13px]">{truncateHex(address)}</span>} />
-                <Row label="Network" value={rightNetwork ? <Pill tone="green">Hedera testnet</Pill> : <Pill tone="amber">Wrong network</Pill>} />
-                <Row label="Balance" value={balance === null ? "Reading…" : formatHbar(balance, 4)} />
-              </dl>
-              <div className="mt-3 flex flex-wrap gap-3">
-                {!rightNetwork ? (
-                  <button type="button" className={PRIMARY} onClick={onSwitch}>
-                    Switch to Hedera testnet
-                  </button>
-                ) : null}
-                <button type="button" className={cn(BTN, "border border-engrave text-ink hover:bg-secondary")} onClick={() => void onDisconnect()} disabled={locked}>
-                  Disconnect wallet
-                </button>
-              </div>
-              {wrongAccount ? (
-                <p role="alert" className="mt-3 text-[14px] text-seal">
-                  Switch MetaMask to the account you used to join to continue your purchase.
+              <div className="mt-4 border-t border-engrave pt-4">
+                <p className="text-[13px] text-ink-muted">
+                  Fixed for this group: your third of the {formatUsdc(info.product.groupPricePerLotUsdc * BigInt(info.buyersNeeded))} group price, converted to HBAR at the live SaucerSwap rate, plus your part of the underwriter fee. The escrow only accepts this exact amount.
                 </p>
-              ) : null}
+                <ul className="mt-3 list-disc space-y-1 pl-5 text-[14px] text-ink-muted">
+                  <li>You take one seat. The other two are filled by PACT&apos;s own buyer agents, not by other people.</li>
+                  <li>If the group is not fully funded and underwritten before the deadline, the escrow refunds your deposit after the deadline.</li>
+                  <li>Your HBAR goes to the PactEscrow contract, not to PACT.</li>
+                </ul>
+                {!info.open ? (
+                  <p role="alert" className="mt-3 text-[14px] text-seal">Joining is closed right now{info.reason ? `: ${info.reason}` : "."}</p>
+                ) : null}
+              </div>
             </>
           )}
-          {walletError ? (
-            <p role="alert" className="mt-3 text-[14px] text-seal">{walletError}</p>
-          ) : null}
         </Panel>
 
-      {!deposited && info && address ? (
-        <Panel aria-labelledby="join-review">
-          <PanelTitle>
-            <span id="join-review">Review and deposit</span>
-          </PanelTitle>
-          <dl>
-            <Row label="Amount" value={share !== undefined ? formatHbar(share, 8) : "…"} strong />
-            <Row label="Recipient" value={session ? <span className="font-mono text-[13px] break-all">{session.escrow}</span> : "PactEscrow (address shown once your seat is reserved)"} />
-            <Row label="Network" value="Hedera testnet (chain 296)" />
-            <Row label="Network fee" value="A small extra amount of HBAR, shown by MetaMask before you sign" />
-            {session && left !== null ? <Row label="Funding deadline" value={left > 0 ? `${formatCountdown(left)} left` : "Passed"} /> : null}
-          </dl>
+        {!deposited && info && address ? (
+          <Panel aria-labelledby="join-review" className="lg:col-span-2">
+            <PanelTitle>
+              <span id="join-review">Review and deposit</span>
+            </PanelTitle>
+            <dl>
+              <Row label="Amount" value={share !== undefined ? formatHbar(share, 8) : "…"} strong />
+              <Row label="Recipient" value={session ? <span className="font-mono text-[13px] break-all">{session.escrow}</span> : "PactEscrow (address shown once your seat is reserved)"} />
+              <Row label="Network" value="Hedera testnet (chain 296)" />
+              <Row label="Network fee" value="A small extra amount of HBAR, shown by MetaMask before you sign" />
+              {session && left !== null ? <Row label="Funding deadline" value={left > 0 ? `${formatCountdown(left)} left` : "Passed"} /> : null}
+            </dl>
 
-          {insufficient ? (
-            <p role="alert" className="mt-3 text-[14px] text-seal">
-              Not enough HBAR: you need {share !== undefined ? formatHbar(share, 8) : ""} plus the network fee, and your wallet holds {formatHbar(balance ?? 0n, 4)}. Get test HBAR from the Hedera portal faucet, then reload.
-            </p>
-          ) : null}
-          {windowClosed ? (
-            <p role="alert" className="mt-3 text-[14px] text-seal">The funding window has closed. Nothing was taken from your wallet for this seat. Start a new purchase to try again.</p>
-          ) : null}
-
-          <div className="mt-4 flex flex-wrap items-center gap-3">
-            <button type="button" className={PRIMARY} disabled={!canJoin} onClick={onJoin}>
-              {shownTx.kind === "error" && shownTx.err === "rejected" ? "Try again: join and deposit" : "Join and deposit"}
-            </button>
-            {session ? (
-              <button type="button" className={GHOST} disabled={locked} onClick={onReset}>
-                Start a new purchase
-              </button>
+            {insufficient ? (
+              <p role="alert" className="mt-3 text-[14px] text-seal">
+                Not enough HBAR: you need {share !== undefined ? formatHbar(share, 8) : ""} plus the network fee, and your wallet holds {formatHbar(balance ?? 0n, 4)}. Get test HBAR from the Hedera portal faucet, then reload.
+              </p>
             ) : null}
-          </div>
-          <TxNote tx={shownTx} line={txStatusLine} onRecheck={onRecheckTx} />
-        </Panel>
-      ) : null}
+            {windowClosed ? (
+              <p role="alert" className="mt-3 text-[14px] text-seal">The funding window has closed. Nothing was taken from your wallet for this seat. Start a new purchase to try again.</p>
+            ) : null}
 
-        </div>
+            <div className="mt-4 flex flex-wrap items-center gap-3">
+              <button type="button" className={PRIMARY} disabled={!canJoin} onClick={onJoin}>
+                {shownTx.kind === "error" && shownTx.err === "rejected" ? "Try again: join and deposit" : "Join and deposit"}
+              </button>
+              {session ? (
+                <button type="button" className={GHOST} disabled={locked} onClick={onReset}>
+                  Start a new purchase
+                </button>
+              ) : null}
+            </div>
+            <TxNote tx={shownTx} line={txStatusLine} onRecheck={onRecheckTx} />
+          </Panel>
+        ) : null}
       </div>
 
       <div aria-live="polite" className="sr-only">
@@ -652,6 +712,17 @@ export function JoinView() {
         </p>
       ) : null}
     </>
+  );
+}
+
+function ChecklistItem({ complete, children }: { complete: boolean; children: ReactNode }) {
+  const Icon = complete ? Check : Circle;
+  return (
+    <li data-origin="real" className="flex min-h-8 items-center gap-2 text-[14px] text-ink">
+      <Icon className={cn("size-4 shrink-0", complete ? "text-note" : "text-ink-muted")} aria-hidden="true" />
+      <span className="sr-only">{complete ? "Complete: " : "Pending: "}</span>
+      <div className="flex flex-wrap items-center gap-x-2">{children}</div>
+    </li>
   );
 }
 
