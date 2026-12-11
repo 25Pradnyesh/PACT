@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PACT favicon studies</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #fbf6ee; color: #151915; font-family: Inter, system-ui, sans-serif; }
+    main { max-width: 76rem; margin: auto; padding: clamp(16px, 4vw, 56px); }
+    h1 { margin: 0 0 32px; font: 600 clamp(32px, 5vw, 52px)/1.1 Georgia, serif; }
+    h1 em { color: #0243c8; }
+    h2 { margin: 0 0 12px; font-size: 20px; font-weight: 600; }
+    h2 small { margin-left: 12px; color: #5c6059; font-size: 14px; font-weight: 400; }
+    .definitions { position: absolute; width: 0; height: 0; overflow: hidden; }
+    .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 430px), 1fr)); margin-bottom: 32px; }
+    figure { margin: 0; padding: 16px; background: white; border: 1px solid #ddd5c6; }
+    figure.dark { background: #202124; color: white; border-color: #202124; }
+    figcaption { font-weight: 600; font-size: 14px; }
+    .samples { display: grid; grid-template-columns: 1fr 1fr 1fr minmax(180px, 2fr); gap: 8px; margin: 16px 0 0; padding: 0; list-style: none; }
+    li { display: grid; grid-template-rows: 180px auto; justify-items: center; align-items: center; gap: 8px; white-space: nowrap; font: 12px/16px ui-monospace, monospace; }
+    @media (max-width: 400px) {
+      .samples { grid-template-columns: 1fr 1fr; }
+      li { grid-template-rows: auto auto; align-content: end; }
+      li:last-child { grid-column: 1 / -1; }
+    }
+  </style>
+</head>
+<body>
+  <svg class="definitions" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs>
+      <symbol id="wordmark" viewBox="0 0 32 32">
+        <rect width="32" height="32" rx="7" fill="#0243c8"/>
+        <path fill="#fbf6ee" fill-rule="evenodd"
+          d="M7 6h12c5 0 8 2.6 8 6.6 0 5.4-4.2 8.4-10 8.4h-3.8l-1 5H6l3.6-17.5L7 8z
+             M15.4 11l-1.2 5.5h3.3c2.4 0 3.9-1.2 3.9-3.2 0-1.5-1-2.3-3-2.3z"/>
+      </symbol>
+      <symbol id="coalition" viewBox="0 0 32 32">
+        <rect width="32" height="32" rx="7" fill="#0243c8"/>
+        <g fill="#fbf6ee">
+          <circle cx="16" cy="11" r="6.5"/>
+          <circle cx="10.5" cy="20.5" r="6.5"/>
+          <circle cx="21.5" cy="20.5" r="6.5"/>
+        </g>
+      </symbol>
+      <symbol id="peak" viewBox="0 0 32 32">
+        <rect width="32" height="32" rx="7" fill="#0243c8"/>
+        <path d="M3 24 18 7l11 17z" fill="#fbf6ee"/>
+        <path d="m18 7 11 17H14l5-9-3 1z" fill="#c3340d"/>
+      </symbol>
+    </defs>
+  </svg>
+  <main>
+    <h1><em>PACT</em> favicon studies</h1>
+    <section aria-labelledby="wordmark-label">
+      <h2 id="wordmark-label">Wordmark P<small>Selected</small></h2>
+      <div class="pair">
+        <figure class="light">
+          <figcaption>Light tab bar</figcaption>
+          <ul class="samples">
+            <li><svg width="16" height="16" aria-hidden="true"><use href="#wordmark"/></svg>16 px</li>
+            <li><svg width="32" height="32" aria-hidden="true"><use href="#wordmark"/></svg>32 px</li>
+            <li><svg width="64" height="64" aria-hidden="true"><use href="#wordmark"/></svg>64 px</li>
+            <li><svg width="180" height="180" aria-hidden="true"><use href="#wordmark"/></svg>180 px</li>
+          </ul>
+        </figure>
+        <figure class="dark">
+          <figcaption>Dark tab bar</figcaption>
+          <ul class="samples">
+            <li><svg width="16" height="16" aria-hidden="true"><use href="#wordmark"/></svg>16 px</li>
+            <li><svg width="32" height="32" aria-hidden="true"><use href="#wordmark"/></svg>32 px</li>
+            <li><svg width="64" height="64" aria-hidden="true"><use href="#wordmark"/></svg>64 px</li>
+            <li><svg width="180" height="180" aria-hidden="true"><use href="#wordmark"/></svg>180 px</li>
+          </ul>
+        </figure>
+      </div>
+    </section>
+    <section aria-labelledby="coalition-label">
+      <h2 id="coalition-label">Buyer coalition<small>Runner-up</small></h2>
+      <div class="pair">
+        <figure class="light">
+          <figcaption>Light tab bar</figcaption>
+          <ul class="samples">
+            <li><svg width="16" height="16" aria-hidden="true"><use href="#coalition"/></svg>16 px</li>
+            <li><svg width="32" height="32" aria-hidden="true"><use href="#coalition"/></svg>32 px</li>
+            <li><svg width="64" height="64" aria-hidden="true"><use href="#coalition"/></svg>64 px</li>
+            <li><svg width="180" height="180" aria-hidden="true"><use href="#coalition"/></svg>180 px</li>
+          </ul>
+        </figure>
+        <figure class="dark">
+          <figcaption>Dark tab bar</figcaption>
+          <ul class="samples">
+            <li><svg width="16" height="16" aria-hidden="true"><use href="#coalition"/></svg>16 px</li>
+            <li><svg width="32" height="32" aria-hidden="true"><use href="#coalition"/></svg>32 px</li>
+            <li><svg width="64" height="64" aria-hidden="true"><use href="#coalition"/></svg>64 px</li>
+            <li><svg width="180" height="180" aria-hidden="true"><use href="#coalition"/></svg>180 px</li>
+          </ul>
+        </figure>
+      </div>
+    </section>
+    <section aria-labelledby="peak-label">
+      <h2 id="peak-label">Sunlit peak<small>Runner-up</small></h2>
+      <div class="pair">
+        <figure class="light">
+          <figcaption>Light tab bar</figcaption>
+          <ul class="samples">
+            <li><svg width="16" height="16" aria-hidden="true"><use href="#peak"/></svg>16 px</li>
+            <li><svg width="32" height="32" aria-hidden="true"><use href="#peak"/></svg>32 px</li>
+            <li><svg width="64" height="64" aria-hidden="true"><use href="#peak"/></svg>64 px</li>
+            <li><svg width="180" height="180" aria-hidden="true"><use href="#peak"/></svg>180 px</li>
+          </ul>
+        </figure>
+        <figure class="dark">
+          <figcaption>Dark tab bar</figcaption>
+          <ul class="samples">
+            <li><svg width="16" height="16" aria-hidden="true"><use href="#peak"/></svg>16 px</li>
+            <li><svg width="32" height="32" aria-hidden="true"><use href="#peak"/></svg>32 px</li>
+            <li><svg width="64" height="64" aria-hidden="true"><use href="#peak"/></svg>64 px</li>
+            <li><svg width="180" height="180" aria-hidden="true"><use href="#peak"/></svg>180 px</li>
+          </ul>
+        </figure>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

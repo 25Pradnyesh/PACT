@@ -1,0 +1,91 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,600;1,6..72,600&display=block" rel="stylesheet">
+<style>
+:root {
+  --sky: #0243c8;
+  --white: #ffffff;
+  --paper: #fffcf6;
+  --ink: #151915;
+  --muted: #5c6059;
+  --line: #ddd5c6;
+  --hill: #185321;
+  --signal: #c3340d;
+  --cyan: #4fd1e8; --green: #5fdc8c; --violet: #a68cf6;
+}
+* { margin: 0; box-sizing: border-box; }
+html, body { width: 1920px; height: 1080px; overflow: hidden; }
+body {
+  position: relative;
+  background: var(--sky) url("cobalt-tile.webp");
+  background-size: 512px 512px;
+  font-family: Inter, sans-serif;
+  color: var(--white);
+}
+body::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("grain-tile.png");
+  background-size: 512px 512px;
+  mix-blend-mode: overlay;
+  pointer-events: none;
+}
+.art {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  width: 1920px;
+  height: 640px;
+  object-fit: cover;
+  object-position: 50% 100%;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 6%);
+}
+.copy { position: absolute; left: 140px; top: 120px; z-index: 1; }
+.mark { font-family: Newsreader, serif; font-style: italic; font-weight: 600; font-size: 260px; line-height: .85; letter-spacing: -5px; }
+.tag { margin-top: 26px; font-family: Newsreader, serif; font-weight: 600; font-size: 78px; line-height: 1.02; letter-spacing: -1px; }
+.card {
+  position: absolute; right: 140px; top: 150px; z-index: 1;
+  width: 640px; padding: 34px 38px 32px;
+  border-radius: 28px; background: var(--paper); color: var(--ink);
+  box-shadow: 0 30px 80px rgb(2 30 110 / .45);
+}
+.cap { color: var(--muted); font-size: 24px; font-weight: 500; }
+.buyers { display: flex; align-items: center; gap: 14px; margin: 22px 0 24px; }
+.face { display: flex; align-items: center; justify-content: center; gap: 12px; width: 84px; height: 84px; border-radius: 50%; }
+.face.sq { border-radius: 26px; }
+.face i { width: 11px; height: 26px; border-radius: 6px; background: #10151c; }
+.who { margin-left: 12px; font-size: 26px; font-weight: 600; line-height: 1.2; color: var(--ink); }
+.row { display: flex; justify-content: space-between; padding: 12px 0; font-size: 28px; color: var(--muted); border-top: 2px solid var(--line); }
+.row b { color: var(--ink); font-weight: 600; }
+.saved { display: block; margin-top: 6px; padding-top: 18px; border-top: 2px solid var(--line); color: var(--hill); }
+.saved span { font-size: 30px; font-weight: 600; white-space: nowrap; }
+.saved strong { display: block; margin-top: 6px; white-space: nowrap; font-family: Newsreader, serif; font-size: 96px; font-weight: 600; line-height: 1; }
+.foot { position: absolute; left: 140px; bottom: 56px; z-index: 1; padding: 12px 24px; border-radius: 999px; background: rgb(1 41 138 / .82); font-size: 28px; font-weight: 600; }
+</style>
+</head>
+<body>
+<img class="art" src="hero-mountain.webp" alt="">
+
+<div class="copy">
+  <div class="mark">PACT</div>
+  <p class="tag">AI agents buy<br>better together.</p>
+</div>
+
+<div class="card">
+  <p class="cap">Recorded run on Hedera testnet</p>
+  <div class="buyers">
+    <span class="face" style="background:var(--cyan)"><i></i><i></i></span>
+    <span class="face sq" style="background:var(--green)"><i></i><i></i></span>
+    <span class="face" style="background:var(--violet)"><i></i><i></i></span>
+    <span class="who">3 buyer agents,<br>one order</span>
+  </div>
+  <div class="row">Buying alone <b>30.00 USDC</b></div>
+  <div class="row">Together, all-in <b>24.69 USDC</b></div>
+  <div class="saved"><span>Saved together</span><strong>5.30 USDC</strong></div>
+</div>
+
+<p class="foot">Escrow, underwriter and 5 guardrails on Hedera + ENS</p>
+</body>
+</html>

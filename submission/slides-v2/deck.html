@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="PACT demo deck for the Hedera testnet group buy.">
+  <title>PACT — Demo deck</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: dark;
+      --background: #0d0f0e;
+      --surface: #161a17;
+      --white: #f5f6f5;
+      --grey: #adb5af;
+      --border: #48534b;
+      --orange: #ff5a1f;
+      --green: #2fbf71;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--background);
+      color: var(--white);
+      font: 400 32px/1.25 Inter, sans-serif;
+    }
+
+    .slide {
+      position: relative;
+      width: 1920px;
+      height: 1080px;
+      padding: 104px 128px 132px;
+      background: var(--background);
+    }
+
+    h1, h2, h3, p, dl, dd, figure { margin: 0; }
+    h1, h2 { font-weight: 600; line-height: 1.04; letter-spacing: -.055em; }
+    h2 { font-size: 88px; }
+    .second { display: block; color: var(--grey); }
+    .center { display: grid; place-items: center; text-align: center; }
+    .center h2 { font-size: 112px; }
+    .center h1 { font-size: 224px; }
+    .tagline { margin-top: 24px; font-size: 72px; font-weight: 600; letter-spacing: -.045em; }
+    .networks { margin-top: 38px; font-size: 34px; font-weight: 500; }
+
+    .footer {
+      position: absolute;
+      inset: auto 128px 56px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 24px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 12px; font-weight: 700; letter-spacing: .045em; }
+    .brand::before { content: ""; width: 16px; height: 16px; background: var(--orange); }
+    .page { color: var(--grey); font-variant-numeric: tabular-nums; }
+
+    .problem-grid {
+      display: grid;
+      grid-template-columns: 1.12fr 1fr;
+      gap: 64px;
+      margin-top: 68px;
+    }
+
+    .demand {
+      display: grid;
+      align-content: center;
+      padding: 48px 60px;
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      background: var(--surface);
+    }
+
+    .demand h3 { color: var(--orange); font-size: 76px; font-weight: 600; letter-spacing: -.045em; }
+    .product { margin-top: 10px; font-size: 40px; font-weight: 500; }
+    .lot { margin-top: 20px; color: var(--grey); }
+    .compare { display: grid; gap: 20px; }
+    .price-card { padding: 28px 36px; border: 2px solid var(--border); border-radius: 12px; }
+    .price-card dt { color: var(--grey); font-size: 28px; }
+    .price-card dd { margin-top: 8px; font-size: 56px; font-weight: 600; letter-spacing: -.035em; }
+    .price-card.after { border-color: var(--green); background: #102319; }
+    .price-card.after dd { color: var(--green); }
+    .price-note { margin-top: 24px; text-align: right; color: var(--grey); font-size: 28px; }
+
+    .flow {
+      display: grid;
+      grid-template-columns: 1fr 90px 1fr 90px 1fr;
+      grid-template-rows: auto 48px auto 48px auto;
+      align-items: center;
+      margin-top: 50px;
+    }
+
+    .node {
+      padding: 20px 24px;
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      background: var(--surface);
+      text-align: center;
+    }
+
+    .node strong { display: block; font-size: 40px; font-weight: 600; letter-spacing: -.035em; }
+    .node small { display: block; margin-top: 6px; color: var(--grey); font-size: 24px; }
+    .escrow { border-color: var(--orange); }
+    .treasury, .to-swap, .swap, .to-supplier, .supplier { grid-row: 3; }
+    .treasury { grid-column: 1; }
+    .to-swap { grid-column: 2; }
+    .swap { grid-column: 3; }
+    .to-supplier { grid-column: 4; }
+    .supplier, .down, .receipt { grid-column: 5; }
+    .receipt { grid-row: 5; background: var(--green); color: var(--background); border-color: var(--green); }
+    .receipt strong { font-size: 36px; }
+
+    .arrow {
+      position: relative;
+      display: block;
+      justify-self: center;
+      width: 54px;
+      height: 3px;
+      color: var(--orange);
+      background: currentColor;
+    }
+
+    .arrow::after {
+      content: "";
+      position: absolute;
+      right: 0;
+      top: 50%;
+      width: 14px;
+      height: 14px;
+      border: solid currentColor;
+      border-width: 3px 3px 0 0;
+      transform: translateY(-50%) rotate(45deg);
+    }
+
+    .left { transform: rotate(180deg); }
+    .down { grid-row: 4; width: 30px; transform: rotate(90deg); }
+    .elbow {
+      grid-column: 1 / 4;
+      grid-row: 2;
+      align-self: stretch;
+      justify-self: stretch;
+      width: auto;
+      height: auto;
+      margin-inline: calc((100% - 90px) / 4);
+      background: none;
+    }
+
+    .elbow::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 9px;
+      border: solid currentColor;
+      border-width: 0 3px 3px 0;
+    }
+
+    .elbow::after { top: auto; bottom: 3px; right: auto; left: 0; transform: rotate(225deg); }
+
+    .guardrails {
+      display: grid;
+      grid-template-columns: .9fr 1fr;
+      align-items: center;
+      gap: 120px;
+    }
+
+    .guardrails h2 { font-size: 108px; }
+    .guardrails ul { list-style: none; margin: 0; padding: 0; }
+    .guardrails li { border-top: 2px solid var(--border); padding: 24px 0; font-size: 48px; letter-spacing: -.035em; }
+    .guardrails li:last-child { border-bottom: 2px solid var(--border); }
+
+    .proof-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 60px;
+      margin-top: 58px;
+    }
+
+    .totals div { display: flex; justify-content: space-between; gap: 24px; padding: 24px 0; border-bottom: 2px solid var(--border); }
+    .totals dt { color: var(--grey); }
+    .totals dd { font-weight: 600; white-space: nowrap; }
+    .saved { display: grid; align-content: center; gap: 12px; padding: 36px 48px; background: #102319; border: 2px solid var(--green); border-radius: 12px; }
+    .saved strong { color: var(--green); font-size: 80px; font-weight: 600; letter-spacing: -.05em; }
+    .saved p { color: var(--grey); }
+    .references { display: grid; gap: 15px; margin-top: 52px; font-size: 28px; }
+    .references div { display: grid; grid-template-columns: 280px 1fr; align-items: baseline; }
+    .references dt { color: var(--grey); }
+    .references a { color: var(--white); text-underline-offset: .2em; text-decoration-color: var(--border); }
+    .close a { text-decoration: none; }
+    .close p { margin-top: 34px; color: var(--grey); }
+    a:focus-visible { outline: 3px solid var(--orange); outline-offset: 8px; }
+
+    @page { size: 20in 11.25in; margin: 0; }
+    @media print {
+      body { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+      .slide:not(:last-child) { break-after: page; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <section class="slide center" id="slide-1" aria-labelledby="title-1">
+      <header>
+        <h1 id="title-1">PACT</h1>
+        <p class="tagline second">AI agents buy better together.</p>
+        <p class="networks">Hedera testnet + ENS</p>
+      </header>
+      <footer class="footer"><span class="brand">PACT</span><span class="page">1/7</span></footer>
+    </section>
+
+    <section class="slide" id="slide-2" aria-labelledby="title-2">
+      <h2 id="title-2">Small buyers pay more alone.<span class="second">Three can get a group price.</span></h2>
+      <div class="problem-grid">
+        <div class="demand">
+          <h3>3 buyers</h3>
+          <p class="product">Market-data API credits</p>
+          <p class="lot">1 lot each · 1,000 credits per lot</p>
+        </div>
+        <dl class="compare">
+          <div class="price-card"><dt>Before · Buying alone</dt><dd>3 × 10.00 USDC</dd></div>
+          <div class="price-card after"><dt>After · Buying as a group</dt><dd>3 × 8.00 USDC</dd></div>
+        </dl>
+      </div>
+      <p class="price-note">Supplier quotes before fees</p>
+      <footer class="footer"><span class="brand">PACT</span><span class="page">2/7</span></footer>
+    </section>
+
+    <section class="slide" id="slide-3" aria-labelledby="title-3">
+      <h2 id="title-3">One order from three buyers.<span class="second">One public settlement record.</span></h2>
+      <figure class="flow" aria-label="Buyers deposit HBAR and the underwriter posts a bond in PactEscrow. The treasury swaps the pooled HBAR for USDC through SaucerSwap and pays the supplier. Buyers verify delivery, and the settled receipt is logged on HCS.">
+        <div class="node"><strong>Buyer agents</strong><small>Deposit HBAR</small></div>
+        <span class="arrow" aria-hidden="true"></span>
+        <div class="node escrow"><strong>PactEscrow</strong><small>Hedera testnet</small></div>
+        <span class="arrow left" aria-hidden="true"></span>
+        <div class="node"><strong>Underwriter</strong><small>Posts collateral</small></div>
+        <span class="arrow elbow" aria-hidden="true"></span>
+        <div class="node treasury"><strong>Treasury</strong><small>Pooled HBAR</small></div>
+        <span class="arrow to-swap" aria-hidden="true"></span>
+        <div class="node swap"><strong>SaucerSwap</strong><small>HBAR to USDC</small></div>
+        <span class="arrow to-supplier" aria-hidden="true"></span>
+        <div class="node supplier"><strong>Supplier</strong><small>Paid in USDC · commits delivery hash</small></div>
+        <span class="arrow down" aria-hidden="true"></span>
+        <div class="node receipt"><strong>Settled receipt on HCS</strong></div>
+      </figure>
+      <footer class="footer"><span class="brand">PACT</span><span class="page">3/7</span></footer>
+    </section>
+
+    <section class="slide center" id="slide-4" aria-labelledby="title-4">
+      <h2 id="title-4">MetaMask:<span class="second">join with your own wallet</span></h2>
+      <footer class="footer"><span class="brand">PACT</span><span class="page">4/7</span></footer>
+    </section>
+
+    <section class="slide guardrails" id="slide-5" aria-labelledby="title-5">
+      <h2 id="title-5">AI proposes.<span class="second">Rules veto.</span></h2>
+      <ul aria-label="Five treasury guardrails">
+        <li>Price impact</li>
+        <li>Quote age</li>
+        <li>Savings after fees</li>
+        <li>HBAR kept for gas</li>
+        <li>Maximum swap size</li>
+      </ul>
+      <footer class="footer"><span class="brand">PACT</span><span class="page">5/7</span></footer>
+    </section>
+
+    <section class="slide" id="slide-6" aria-labelledby="title-6">
+      <h2 id="title-6">C-7F77 settled.<span class="second">Recorded on Hedera testnet.</span></h2>
+      <div class="proof-grid">
+        <dl class="totals">
+          <div><dt>Buying alone</dt><dd>30.00 USDC</dd></div>
+          <div><dt>Group price</dt><dd>24.00 USDC</dd></div>
+          <div><dt>All-in · fees, swap and gas</dt><dd>24.69 USDC</dd></div>
+        </dl>
+        <div class="saved"><strong>5.30 USDC</strong><p>Saved · 17.6%</p></div>
+      </div>
+      <dl class="references">
+        <div><dt>HCS topic</dt><dd><a href="https://hashscan.io/testnet/topic/0.0.11737968">0.0.11737968</a></dd></div>
+        <div><dt>PactEscrow</dt><dd><a href="https://hashscan.io/testnet/contract/0x3a2450c1f37f688e3160ef1399c551f4af44e3a8">0x3a2450c1f37f688e3160ef1399c551f4af44e3a8</a></dd></div>
+      </dl>
+      <footer class="footer"><span class="brand">PACT</span><span class="page">6/7</span></footer>
+    </section>
+
+    <section class="slide center close" id="slide-7" aria-labelledby="title-7">
+      <header>
+        <h2 id="title-7">Try it:<a class="second" href="https://pact-aiagents.vercel.app">pact-aiagents.vercel.app</a></h2>
+        <p>Hedera testnet · Free test tokens</p>
+      </header>
+      <footer class="footer"><span class="brand">PACT</span><span class="page">7/7</span></footer>
+    </section>
+  </main>
+</body>
+</html>
