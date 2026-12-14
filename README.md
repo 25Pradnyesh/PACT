@@ -27,6 +27,20 @@ Live demo: https://pact-aiagents.vercel.app
 
 Video: _coming_
 
+## Preview
+
+![Landing page: AI agents buy better together](docs/screenshots/landing.png)
+
+| Join a group buy | The market |
+| --- | --- |
+| ![Join page with wallet, seats and offer](docs/screenshots/join.png) | ![Market of recorded coalitions](docs/screenshots/market.png) |
+| **Coalition detail** | **Settlement and audit** |
+| ![Coalition C-0FD7 with members and lifecycle](docs/screenshots/coalition.png) | ![Outcomes and receipt](docs/screenshots/activity.png) |
+| **Underwriting and execution** | **Policy simulator** |
+| ![Treasury decision with five guardrails](docs/screenshots/underwriting.png) | ![Simulator presets and guardrail results](docs/screenshots/simulator.png) |
+| **Agents (ENS identities)** | |
+| ![Agent cards resolved through ENS](docs/screenshots/agents.png) | |
+
 ## How it works
 
 ```mermaid
@@ -115,7 +129,13 @@ Escrow calls, HBAR deposits and collateral, SaucerSwap swaps, HTS USDC payments,
 - `packages/core` contains shared types, economics, allocation, guardrails, and the HCS schema.
 - `contracts` contains `PactEscrow.sol`, its tests, and the Hedera deployment script.
 - `agents` contains the scenario runner, role logic, AI advisor, and network adapters.
-- `apps/web` contains the read-only Next.js site and its Hedera and ENS readers.
+- `apps/web` contains the Next.js site and its Hedera and ENS readers.
+- `scripts` contains repo helper scripts.
+- `docs/guides` explains how PACT works and how to set up Hedera and ENS.
+- `docs/planning` holds the build plan, roadmap, frontend plan and submission notes.
+- `docs/research` holds market and UX research.
+- `docs/screenshots` holds the app screenshots shown above.
+- `submission` holds the hackathon kit: video script, slides, cover, architecture diagram; older drafts sit in `submission/archive`.
 
 ## Run it yourself
 
@@ -125,7 +145,7 @@ Use Node.js and pnpm. Run the commands from the repository root.
 pnpm install
 ```
 
-Copy `.env.example` to `.env` for a fresh setup. Set `HEDERA_OPERATOR_ID` and `HEDERA_OPERATOR_KEY` using a funded ECDSA testnet account. Keep keys local and never commit `.env`. [Hedera setup guide](docs/HEDERA-SETUP.md)
+Copy `.env.example` to `.env` for a fresh setup. Set `HEDERA_OPERATOR_ID` and `HEDERA_OPERATOR_KEY` using a funded ECDSA testnet account. Keep keys local and never commit `.env`. [Hedera setup guide](docs/guides/HEDERA-SETUP.md)
 
 ```sh
 pnpm gate hedera
@@ -134,7 +154,7 @@ pnpm --filter @pact/contracts deploy:hedera
 
 The Hedera gate creates or verifies the agent accounts and evidence topic. Deployment saves the new escrow address in `.env`.
 
-For AI advice, set `GEMINI_API_KEY` or `ANTHROPIC_API_KEY` locally and run `pnpm gate ai`. For ENS discovery with your own accounts, configure Sepolia subnames with your agent account IDs, set `ENS_PARENT_NAME` and `NEXT_PUBLIC_ENS_PARENT_NAME` to your parent name, and run `pnpm gate ens`. [ENS setup guide](docs/ENS-SETUP.md)
+For AI advice, set `GEMINI_API_KEY` or `ANTHROPIC_API_KEY` locally and run `pnpm gate ai`. For ENS discovery with your own accounts, configure Sepolia subnames with your agent account IDs, set `ENS_PARENT_NAME` and `NEXT_PUBLIC_ENS_PARENT_NAME` to your parent name, and run `pnpm gate ens`. [ENS setup guide](docs/guides/ENS-SETUP.md)
 
 Pick one scenario. `all` runs success, breach, and expiry in sequence.
 
@@ -173,6 +193,8 @@ pnpm -r test
 ## Links
 
 - [Project specification](PRD.md)
-- [Roadmap](ROADMAP.md)
-- [How PACT works](docs/HOW-IT-WORKS.md)
-- [ENS setup](docs/ENS-SETUP.md)
+- [Roadmap](docs/planning/ROADMAP.md)
+- [How PACT works](docs/guides/HOW-IT-WORKS.md)
+- [ENS setup](docs/guides/ENS-SETUP.md)
+- [Hedera setup](docs/guides/HEDERA-SETUP.md)
+- [All docs](docs/README.md)

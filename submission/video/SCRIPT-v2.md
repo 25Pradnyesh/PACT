@@ -1,6 +1,6 @@
 # PACT demo video
 
-**Target runtime: 3:00.** Slide numbers refer to [the v2 deck](../slides-v2/deck.html). Times are cut points in the edit.
+**Target runtime: 3:00.** Slide numbers refer to [the v2 deck](../slides/deck.html). Times are cut points in the edit.
 
 | Time | On screen | What to say |
 | --- | --- | --- |

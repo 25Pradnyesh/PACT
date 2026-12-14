@@ -1,6 +1,6 @@
 # PACT: Execution Plan (solo, 3 AIs)
 
-**Spec:** [PRD.md](PRD.md) (v1.1 solo cut).
+**Spec:** [PRD.md](../../PRD.md) (v1.1 solo cut).
 **Target:** submit **Sun 06-12, 18:30 IST**. ⚠️ The official deadline could be as early as **19:30 IST** (09:00 AM EST); check the countdown on your ETHGlobal dashboard.
 **Code freeze:** Sun **13:30 IST**. Every Sunday slot below moves **1.5 h earlier**: README at 13:30, video at 15:00, form at 17:00, submit by 18:30.
 

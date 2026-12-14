@@ -1,6 +1,6 @@
 # PACT Research Report (2026-12-05)
 
-> **Environment note:** No shell commands or file edits were run. Results below come from web search and [PRD.md](file:///D:/PACT/PRD.md); anything not directly verifiable without live RPC/API calls or gated pages is marked **UNVERIFIED**.
+> **Environment note:** No shell commands or file edits were run. Results below come from web search and [PRD.md](../../PRD.md); anything not directly verifiable without live RPC/API calls or gated pages is marked **UNVERIFIED**.
 
 ---
 
@@ -158,7 +158,7 @@ await walletClient.writeContract({
 
 ## 5. ETHGlobal "Agentic Markets" (Dec 2026)
 
-* **Submission Deadline + Timezone:** Search results from `ethglobal.com` report **Sunday, December 6, 2026 at 09:00 AM EST** (note: one summary paired `09:00 AM EST` with `17:00 UTC`, which is off by 3 hours since `09:00 AM EST` = `14:00 UTC` and `12:00 PM EST` = `17:00 UTC`, while [PRD.md](file:///D:/PACT/PRD.md#L7) says `12:00 PM EST`). Because `ethglobal.com` blocks automated fetches, **verify the live countdown on your Hacker Dashboard and target before 09:00 AM EST as the safe bound**.
+* **Submission Deadline + Timezone:** Search results from `ethglobal.com` report **Sunday, December 6, 2026 at 09:00 AM EST** (note: one summary paired `09:00 AM EST` with `17:00 UTC`, which is off by 3 hours since `09:00 AM EST` = `14:00 UTC` and `12:00 PM EST` = `17:00 UTC`, while [PRD.md](../../PRD.md#L7) says `12:00 PM EST`). Because `ethglobal.com` blocks automated fetches, **verify the live countdown on your Hacker Dashboard and target before 09:00 AM EST as the safe bound**.
 * **Demo Video Length Limit:** **2 to 4 minutes** (ETHGlobal automatically rejects videos under 2 minutes or over 4 minutes; Hedera's track rules state 5 minutes or less, so 2–4 minutes satisfies both).
 * **Max Partner Prizes:** **Up to 3 Partner Prizes** selectable on the final step of the submission form (applying to a partner with multiple tracks counts as 1 of the 3 slots).
 * **Hedera Prize Tracks + Requirements ($15,000 total pool):**

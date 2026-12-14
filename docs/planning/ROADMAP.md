@@ -8,7 +8,7 @@
 > Legend: ✅ done · 🟡 in progress · ⬜ to do · 🔒 blocked on you
 > Owners: **CC** = Claude Code · **CX** = Codex · **GM** = Gemini (agy) · **YOU**
 
-New to any of these terms? Read [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md) first. It explains every concept in plain words.
+New to any of these terms? Read [HOW-IT-WORKS.md](../guides/HOW-IT-WORKS.md) first. It explains every concept in plain words.
 
 ---
 
@@ -53,7 +53,7 @@ New to any of these terms? Read [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md) fir
 | C1 | ✅ Coalition "projector" | CX | A pure function that turns the list of HCS messages into a `Coalition` + ledger + evidence list. The website then needs only the HCS feed to draw every screen. Easy to test, no chain calls. |
 | C2 | ✅ On-chain state reader | CC | **Done:** `apps/web/lib/escrow.ts` reads `getCoalition(id)` from the contract. The coalition page shows "On-chain escrow" and whether it matches the HCS log. |
 | C3 | ✅ Swap mock → live | CC | Pages load live data when env vars are set, else fall back to mock with a visible "demo data" banner. |
-| C0 | ✅ Landing page at `/` | CC | Cobalt hero with the stippled landscape; app moved to `/coalition`. Full frontend plan: [docs/FRONTEND-PLAN.md](docs/FRONTEND-PLAN.md). |
+| C0 | ✅ Landing page at `/` | CC | Cobalt hero with the stippled landscape; app moved to `/coalition`. Full frontend plan: [FRONTEND-PLAN.md](FRONTEND-PLAN.md). |
 | C4 | ✅ Coalition picker | CC | Market list, Activity outcome tabs and Get started all link coalitions by `?id`. A dropdown of recent coalitions (from HCS), so judges can open the success, breach or expiry run. |
 | C5 | 🟡 UI polish (security-print redesign shipped) | **YOU** + GM | Your strength: spacing, motion, mobile layout, copy. Make the savings number and guardrail ✓/✗ the stars of the page. |
 | C6 | ✅ ENS live on the page | CC | Agents and Get started resolve names on Sepolia in the browser; they turn green once B4 is done. Agent cards resolve ENS **in the browser** (ENS prize: "functional demo, no hard-coded values"). |
@@ -115,4 +115,4 @@ New to any of these terms? Read [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md) fir
 pnpm bridge
 ```
 
-This shows whether Codex or Gemini is running right now, plus the last lines of each one's latest log. Details are in [docs/HOW-IT-WORKS.md § Watching the AIs](docs/HOW-IT-WORKS.md#watching-the-ais).
+This shows whether Codex or Gemini is running right now, plus the last lines of each one's latest log. Details are in [docs/HOW-IT-WORKS.md § Watching the AIs](../guides/HOW-IT-WORKS.md#watching-the-ais).

@@ -145,7 +145,7 @@ export function OnboardingView() {
           </ul>
           <p className="mt-3 text-[13px] text-ink-muted">
             Until a name resolves, agents fall back to their local config and the UI marks them &ldquo;From local config&rdquo;. An ENS name identifies an agent; it does not prove the agent is honest. Records to set:{" "}
-            <a href={`${REPO}/blob/main/docs/ENS-SETUP.md`} target="_blank" rel="noreferrer" className="font-medium text-brand-ink underline-offset-4 hover:underline">
+            <a href={`${REPO}/blob/main/docs/guides/ENS-SETUP.md`} target="_blank" rel="noreferrer" className="font-medium text-brand-ink underline-offset-4 hover:underline">
               ENS setup sheet
             </a>
             .

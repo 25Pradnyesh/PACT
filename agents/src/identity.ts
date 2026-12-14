@@ -30,7 +30,7 @@ export const SUB_OF: Record<RoleEnv, string> = {
   TREASURY: "treasury",
 };
 
-/** The `description` text record of each agent subname (docs/ENS-SETUP.md). */
+/** The `description` text record of each agent subname (docs/guides/ENS-SETUP.md). */
 export const DESCRIPTION_OF: Record<RoleEnv, string> = {
   BUYER_A: "Buyer agent A. Joins a coalition only if it beats buying alone.",
   BUYER_B: "Buyer agent B. Joins a coalition only if it beats buying alone.",
