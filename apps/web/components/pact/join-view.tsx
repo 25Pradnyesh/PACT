@@ -447,27 +447,51 @@ export function JoinView() {
             </p>
           ) : null}
 
-          <ol className="grid gap-2 lg:grid-cols-6" aria-label="Purchase progress">
+          <ol className="grid lg:grid-cols-6" aria-label="Purchase progress">
             {(() => {
               const stages = stageProgress(adv.state, snap);
               const current = stages.findIndex((s) => !s.done);
-              return stages.map((s, i) => (
+              return stages.map((s, i) => {
+                const next = stages[i + 1];
+                // The link to the next stage: filled once that stage is done, flowing while it is the one in progress.
+                const link = !next ? null : next.done ? "done" : s.done && i + 1 === current ? "live" : "idle";
+                return (
                 <li
                   key={s.key}
                   className={cn(
-                    "flex items-center gap-3 text-[13px] lg:flex-col lg:gap-1.5 lg:text-center",
+                    "relative flex items-center gap-3 pb-5 text-[13px] last:pb-0 lg:flex-col lg:gap-1.5 lg:pb-0 lg:text-center",
                     s.done ? "text-note" : i === current ? "font-semibold text-brand-ink" : "text-ink-muted",
                   )}
                 >
-                  <span className={cn("grid size-8 shrink-0 place-items-center rounded-full border", s.done ? "border-note/40 bg-note-soft" : i === current ? "border-brand ring-2 ring-brand/30" : "border-engrave")}>
-                    {s.done ? <Check className="size-4" aria-hidden="true" /> : <Circle className="size-4" aria-hidden="true" />}
+                  {link ? (
+                    <span
+                      aria-hidden="true"
+                      className="absolute top-9 bottom-1 left-[15px] w-0.5 overflow-hidden rounded-full bg-engrave lg:top-[15px] lg:right-[calc(-50%+22px)] lg:bottom-auto lg:left-[calc(50%+22px)] lg:h-0.5 lg:w-auto"
+                    >
+                      <span
+                        className={cn(
+                          "block size-full origin-top transition-transform duration-700 ease-out lg:origin-left",
+                          link === "live" ? "flow-link" : "bg-note",
+                          link === "idle" && "scale-y-0 lg:scale-x-0 lg:scale-y-100",
+                        )}
+                      />
+                    </span>
+                  ) : null}
+                  <span
+                    className={cn(
+                      "relative grid size-8 shrink-0 place-items-center rounded-full border transition-colors duration-500",
+                      s.done ? "border-note/40 bg-note-soft" : i === current ? "flow-node-live border-brand bg-surface" : "border-engrave bg-surface",
+                    )}
+                  >
+                    {s.done ? <Check className="animate-seal-stamp size-4" aria-hidden="true" /> : <Circle className={cn("size-4", i === current && "fill-brand/15")} aria-hidden="true" />}
                   </span>
                   <span>
                     {s.label}
                     <span className="sr-only">{s.done ? " (done)" : i === current ? " (in progress)" : " (pending)"}</span>
                   </span>
                 </li>
-              ));
+                );
+              });
             })()}
           </ol>
 
