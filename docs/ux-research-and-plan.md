@@ -1,6 +1,6 @@
 # PACT: winner research and product UX implementation plan
 
-Prepared 6 December 2026 for Pradnyesh. This expands the earlier PACT-Claude-UX-Handoff.md. It is a design and engineering specification; it does not claim that the live website has been changed.
+Prepared 6 December 2026 for Pradnyesh. This expands the earlier [ux-handoff.md](ux-handoff.md). It is a design and engineering specification; it does not claim that the live website has been changed.
 
 ## 1. Assignment to Claude Code
 

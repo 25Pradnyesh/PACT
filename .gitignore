@@ -41,3 +41,8 @@ PACT-Design-Assets-HD/
 .vercel
 .env*
 !.env.example
+
+# Local demo recordings and other teams' reference videos: too big for git, kept on disk only
+submission/video/*.mov
+submission/video/*.mp4
+submission/video/references/
