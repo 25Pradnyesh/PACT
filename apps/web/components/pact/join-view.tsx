@@ -552,27 +552,31 @@ export function JoinView() {
               <span id="join-wallet">Your wallet</span>
             </PanelTitle>
             {provider === undefined ? null : provider === null ? (
-              <>
-                <p className="mb-3 text-[14px] text-ink-muted">No browser wallet found.</p>
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+                <div className="min-w-0">
+                  <p className="text-[14px] text-ink-muted">No browser wallet found.</p>
+                  <Link href="/#replay" className="mt-1 inline-block text-[14px] font-medium text-brand-ink underline underline-offset-4">
+                    No wallet? Watch the recorded run
+                  </Link>
+                </div>
                 {/* No provider to connect to yet: the button opens the MetaMask download, then the user reloads. */}
                 <a
                   href="https://metamask.io/download/"
                   target="_blank"
                   rel="noreferrer"
-                  className={cn(PRIMARY, "min-h-12 w-full px-6 text-[16px] sm:w-auto")}
+                  className={cn(PRIMARY, "min-h-12 w-full shrink-0 px-6 text-[16px] sm:w-auto")}
                 >
                   Connect MetaMask<span className="sr-only"> (opens the MetaMask download in a new tab)</span>
                 </a>
-                <Link href="/#replay" className="mt-3 block text-[14px] font-medium text-brand-ink underline underline-offset-4">
-                  No wallet? Watch the recorded run
-                </Link>
-              </>
+              </div>
             ) : !address ? (
               <>
-                <p className="mb-3 text-[14px] text-ink-muted">Connect MetaMask to see your balance. Nothing is signed or sent yet.</p>
-                <button type="button" className={cn(PRIMARY, "min-h-12 w-full px-6 text-[16px] sm:w-auto")} onClick={onConnect}>
-                  Connect MetaMask
-                </button>
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+                  <p className="min-w-0 text-[14px] text-ink-muted">Connect MetaMask to see your balance. Nothing is signed or sent yet.</p>
+                  <button type="button" className={cn(PRIMARY, "min-h-12 w-full shrink-0 px-6 text-[16px] sm:w-auto")} onClick={onConnect}>
+                    Connect MetaMask
+                  </button>
+                </div>
                 <p className="mt-4 text-[13px] leading-relaxed text-ink-muted">
                   MetaMask may warn about new websites. PACT only ever asks you to sign two calls on Hedera Testnet (chain 296): a
                   deposit of your share and a receipt confirmation, both to the escrow
