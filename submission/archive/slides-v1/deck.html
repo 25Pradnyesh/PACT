@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PACT — Agentic Markets</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,600;1,6..72,600&display=block" rel="stylesheet">
+  <style>
+    :root {
+      --sky: #0243c8;
+      --paper: #fffcf6;
+      --ink: #151915;
+      --green: #185321;
+      --orange: #c3340d;
+      --line: #ded9cd;
+      --display: Newsreader, Georgia, serif;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; width: 1920px; background: var(--sky); }
+    html { scrollbar-width: none; }
+    body { color: white; font: 500 36px/1.25 Inter, Arial, sans-serif; }
+    h1, h2, p, ol, ul, dl, dd { margin: 0; }
+    h1, h2 { font-family: var(--display); font-weight: 600; line-height: 1; }
+    h2 { font-size: 120px; letter-spacing: -2px; }
+    a { color: inherit; text-underline-offset: .17em; }
+
+    .slide {
+      position: relative;
+      isolation: isolate;
+      overflow: hidden;
+      width: 1920px;
+      height: 1080px;
+      padding: 112px 128px;
+      background: var(--sky) url("../cover-src/cobalt-tile.webp") repeat;
+      background-size: 512px 512px;
+    }
+
+    .slide::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background: url("../cover-src/grain-tile.png") repeat;
+      background-size: 512px 512px;
+      mix-blend-mode: overlay;
+      pointer-events: none;
+    }
+
+    .card { border-radius: 28px; background: var(--paper); color: var(--ink); }
+    .mountain {
+      position: absolute;
+      inset: auto 0 0;
+      width: 100%;
+      height: 455px;
+      display: block;
+      object-fit: cover;
+      object-position: center bottom;
+      mask-image: linear-gradient(to bottom, transparent, black 16%);
+    }
+    .bookend { position: relative; z-index: 1; }
+    #cover { padding-top: 96px; }
+    .wordmark {
+      font-size: 270px;
+      font-style: italic;
+      letter-spacing: -7px;
+      line-height: .88;
+    }
+    .tagline {
+      margin-top: 26px;
+      font: 600 104px/1 var(--display);
+      letter-spacing: -2px;
+    }
+    .event { margin-top: 34px; font-size: 40px; }
+
+    .comparison {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 28px;
+      margin-top: 68px;
+    }
+    .price-card { padding: 52px 62px 56px; }
+    .price-card dt { font-size: 48px; font-weight: 600; }
+    .agents { display: flex; gap: 12px; width: max-content; margin: 38px 0; }
+    .agent {
+      width: 86px;
+      height: 76px;
+      display: grid;
+      place-items: center;
+      border: 2px solid var(--line);
+      border-radius: 16px;
+    }
+    .agent::before {
+      content: "";
+      width: 34px;
+      height: 27px;
+      border-inline: 10px solid currentColor;
+      border-radius: 5px;
+    }
+    .pooled .agents { gap: 0; border: 2px solid var(--green); border-radius: 16px; }
+    .pooled .agent { border-color: transparent; }
+    .value {
+      display: block;
+      font: 600 160px/.94 var(--display);
+      letter-spacing: -5px;
+      white-space: nowrap;
+    }
+    .unit { font: 600 42px/1 Inter, Arial, sans-serif; letter-spacing: 0; }
+    .pooled { color: var(--green); }
+
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 70px;
+      padding: 0;
+      list-style: none;
+    }
+    .step { min-height: 480px; padding: 30px 24px 36px; }
+    .step-number {
+      display: grid;
+      place-items: center;
+      width: 64px;
+      height: 64px;
+      border: 2px solid var(--line);
+      border-radius: 50%;
+      color: var(--sky);
+      font-weight: 600;
+    }
+    .step h3 {
+      margin: 29px 0 20px;
+      font: 600 80px/1 var(--display);
+      letter-spacing: -2px;
+    }
+
+    .safety-layout {
+      display: grid;
+      grid-template-columns: 1.18fr 1fr;
+      align-items: stretch;
+      gap: 28px;
+      margin-top: 62px;
+    }
+    .limits, .outcomes { padding: 30px 52px; list-style: none; }
+    .limits li, .outcomes li { padding: 22px 0; }
+    .limits li + li, .outcomes li + li { border-top: 2px solid var(--line); }
+    .limits li { display: flex; align-items: center; gap: 22px; font-size: 44px; }
+    .limits li::before {
+      content: "";
+      width: 12px;
+      height: 12px;
+      flex: 0 0 12px;
+      background: var(--orange);
+      border-radius: 50%;
+    }
+    .outcomes { display: flex; flex-direction: column; justify-content: center; font-size: 46px; }
+
+    .proof-layout {
+      display: grid;
+      grid-template-columns: .84fr 1fr;
+      gap: 28px;
+      margin-top: 58px;
+    }
+    .totals { display: grid; align-content: center; padding: 22px 48px; }
+    .totals div { padding: 22px 0; }
+    .totals div + div { border-top: 2px solid var(--line); }
+    .totals dd { margin-top: 6px; font: 600 82px/1 var(--display); }
+    .savings {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-height: 390px;
+      padding: 32px 60px;
+      color: var(--green);
+    }
+    .savings dt { font-size: 48px; font-weight: 600; }
+    .savings .value { margin-top: 16px; font-size: 206px; }
+    .evidence {
+      display: flex;
+      flex-wrap: wrap;
+      column-gap: 32px;
+      row-gap: 12px;
+      margin-top: 44px;
+      padding: 26px 0 0;
+      border-top: 2px solid rgb(255 255 255 / 48%);
+      list-style: none;
+    }
+
+    .cta-title { font-size: 150px; }
+    .demo-link {
+      display: block;
+      width: max-content;
+      margin-top: 30px;
+      padding: 21px 34px;
+      font-weight: 700;
+      font-size: 56px;
+    }
+    .invite { margin-top: 27px; font-size: 44px; }
+    .repo-link { display: inline-block; margin-top: 26px; }
+    #closing .mountain { height: 420px; }
+
+    @media print {
+      @page { size: 20in 11.25in; margin: 0; }
+      .slide { break-after: page; print-color-adjust: exact; }
+      .slide:last-child { break-after: auto; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <section class="slide" id="cover" aria-labelledby="title">
+      <img class="mountain" src="../cover-src/hero-mountain.webp" alt="">
+      <div class="bookend">
+        <h1 id="title" class="wordmark">PACT</h1>
+        <p class="tagline">AI agents buy better together.</p>
+        <p class="event">ETHGlobal Agentic Markets, Hedera testnet + ENS</p>
+      </div>
+    </section>
+
+    <section class="slide" aria-labelledby="problem">
+      <h2 id="problem">Small buyers pay more</h2>
+      <dl class="comparison">
+        <div class="card price-card">
+          <dt>3 agents buying alone</dt>
+          <dd>
+            <span class="agents" aria-hidden="true"><i class="agent"></i><i class="agent"></i><i class="agent"></i></span>
+            <span class="value">10 <span class="unit">USDC each</span></span>
+          </dd>
+        </div>
+        <div class="card price-card pooled">
+          <dt>3 agents buying together</dt>
+          <dd>
+            <span class="agents" aria-hidden="true"><i class="agent"></i><i class="agent"></i><i class="agent"></i></span>
+            <span class="value">8 <span class="unit">USDC each</span></span>
+          </dd>
+        </div>
+      </dl>
+    </section>
+
+    <section class="slide" aria-labelledby="workflow">
+      <h2 id="workflow">How it works</h2>
+      <ol class="steps" role="list">
+        <li class="card step">
+          <span class="step-number" aria-hidden="true">1</span>
+          <h3>Match</h3>
+          <p>Pool orders</p>
+        </li>
+        <li class="card step">
+          <span class="step-number" aria-hidden="true">2</span>
+          <h3>Quote</h3>
+          <p>Check savings</p>
+        </li>
+        <li class="card step">
+          <span class="step-number" aria-hidden="true">3</span>
+          <h3>Fund</h3>
+          <p>Escrow + underwriter collateral</p>
+        </li>
+        <li class="card step">
+          <span class="step-number" aria-hidden="true">4</span>
+          <h3>Deliver</h3>
+          <p>Swap on SaucerSwap, data hash on-chain</p>
+        </li>
+        <li class="card step">
+          <span class="step-number" aria-hidden="true">5</span>
+          <h3>Settle</h3>
+          <p>Buyers verify hash, confirm receipt.</p>
+        </li>
+      </ol>
+    </section>
+
+    <section class="slide" aria-labelledby="safety">
+      <h2 id="safety">AI proposes. Rules veto.</h2>
+      <div class="safety-layout">
+        <ul class="card limits" aria-label="Five guardrails" role="list">
+          <li>Price impact</li>
+          <li>Quote age</li>
+          <li>Savings left</li>
+          <li>HBAR kept for gas</li>
+          <li>Max swap size</li>
+        </ul>
+        <ul class="card outcomes" role="list">
+          <li><strong>Breach</strong><br>Collateral pays buyers</li>
+          <li><strong>Expiry</strong><br>Buyers get refunds</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="slide" aria-labelledby="proof">
+      <h2 id="proof">Real run C-7F77</h2>
+      <div class="proof-layout">
+        <dl class="card totals">
+          <div>
+            <dt>Buying alone</dt>
+            <dd>30.00 <span class="unit">USDC</span></dd>
+          </div>
+          <div>
+            <dt>Together, all-in</dt>
+            <dd>24.69 <span class="unit">USDC</span></dd>
+          </div>
+        </dl>
+        <dl class="card savings">
+          <dt>Saved together</dt>
+          <dd class="value">5.30 <span class="unit">USDC</span></dd>
+        </dl>
+      </div>
+      <ul class="evidence" role="list">
+        <li>Every step on HCS topic <a href="https://hashscan.io/testnet/topic/0.0.11737968">0.0.11737968</a></li>
+        <li>Escrow <a href="https://hashscan.io/testnet/contract/0x3a2450c1f37f688e3160ef1399c551f4af44e3a8">0x3a24…44e3a8</a></li>
+        <li>ENS buyer-a.pactdemo.eth</li>
+      </ul>
+    </section>
+
+    <section class="slide" id="closing" aria-labelledby="try">
+      <img class="mountain" src="../cover-src/hero-mountain.webp" alt="">
+      <div class="bookend">
+        <h2 id="try" class="cta-title">Try it</h2>
+        <a class="card demo-link" href="https://pact-aiagents.vercel.app">pact-aiagents.vercel.app</a>
+        <p class="invite">Join with MetaMask or replay a recorded run</p>
+        <a class="repo-link" href="https://github.com/25Pradnyesh/PACT">github.com/25Pradnyesh/PACT</a>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
