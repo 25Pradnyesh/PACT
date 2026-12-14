@@ -552,16 +552,21 @@ export function JoinView() {
               <span id="join-wallet">Your wallet</span>
             </PanelTitle>
             {provider === undefined ? null : provider === null ? (
-              <p className="text-[14px] text-ink-muted">
-                No browser wallet found. Install{" "}
-                <a href="https://metamask.io" target="_blank" rel="noreferrer" className="font-medium text-brand-ink underline underline-offset-4">
-                  MetaMask<span className="sr-only"> (opens in a new tab)</span>
+              <>
+                <p className="mb-3 text-[14px] text-ink-muted">No browser wallet found.</p>
+                {/* No provider to connect to yet: the button opens the MetaMask download, then the user reloads. */}
+                <a
+                  href="https://metamask.io/download/"
+                  target="_blank"
+                  rel="noreferrer"
+                  className={cn(PRIMARY, "min-h-12 w-full px-6 text-[16px] sm:w-auto")}
+                >
+                  Connect MetaMask<span className="sr-only"> (opens the MetaMask download in a new tab)</span>
                 </a>
-                , then reload this page. PACT never asks for your private key or recovery phrase.
-                <Link href="/#replay" className="mt-3 block font-medium text-brand-ink underline underline-offset-4">
+                <Link href="/#replay" className="mt-3 block text-[14px] font-medium text-brand-ink underline underline-offset-4">
                   No wallet? Watch the recorded run
                 </Link>
-              </p>
+              </>
             ) : !address ? (
               <>
                 <p className="mb-3 text-[14px] text-ink-muted">Connect MetaMask to see your balance. Nothing is signed or sent yet.</p>
