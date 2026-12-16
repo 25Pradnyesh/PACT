@@ -46,3 +46,6 @@ PACT-Design-Assets-HD/
 submission/video/*.mov
 submission/video/*.mp4
 submission/video/references/
+
+# /brag video output: frames and renders stay local
+brag-output*/
