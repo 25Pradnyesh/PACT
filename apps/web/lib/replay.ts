@@ -48,9 +48,13 @@ const one = <T extends HcsMessage["type"]>(p: CoalitionProjection, type: T): Msg
 const last = <T extends HcsMessage["type"]>(p: CoalitionProjection, type: T): Msg<T> | null => all(p, type).at(-1) ?? null;
 
 const label = (ens: string) => ens.split(".")[0] ?? ens;
-/** Display name for an HCS actor: an agent's ENS name, or a person's wallet address on web runs. */
+/** A person who joined from the web: their wallet address is the HCS actor. */
+export const isWalletActor = (actor: string) => /^0x[0-9a-fA-F]{40}$/.test(actor);
+/** Never print a person's wallet address on a public page; agents keep their ENS names. */
+export const displayActor = (actor: string) => (isWalletActor(actor) ? "Guest wallet" : actor);
+/** Display name for an HCS actor: an agent's short name, or "Guest wallet" for a person on web runs. */
 export const nice = (ens: string) => {
-  if (/^0x[0-9a-fA-F]{40}$/.test(ens)) return `Wallet ${ens.slice(0, 6)}…${ens.slice(-4)}`;
+  if (isWalletActor(ens)) return "Guest wallet";
   const l = label(ens);
   return l.startsWith("buyer-") ? `Buyer ${l.slice(6).toUpperCase()}` : l.charAt(0).toUpperCase() + l.slice(1);
 };

@@ -123,7 +123,7 @@ export function HeroPreview() {
         {(rows ?? [0, 1, 2]).map((m, i) => (
           <li key={i} className={loading ? "l-skel" : undefined}>
             <span className="l-preview__who">Buyer {"ABC"[i]}</span>
-            <span className="l-preview__kind" title={typeof m === "object" && isWallet(m.actor) ? m.actor : undefined}>
+            <span className="l-preview__kind">
               {typeof m === "object" && isWallet(m.actor) ? "User wallet" : "PACT agent"}
             </span>
             <span className="l-mono">{typeof m === "object" && m.type === "INTENT" ? `${(m.data.lots * 1000).toLocaleString("en-US")} credits` : "1,000 credits"}</span>

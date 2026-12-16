@@ -10,6 +10,7 @@ import { CoalitionState } from "@pact/core";
 import { currentStep, savingsLabel, shortId, STATE_LABEL, STEPS } from "@/lib/pact-data";
 import type { PactRecord } from "@/lib/use-pact-data";
 import { cn } from "@/lib/utils";
+import { displayActor } from "@/lib/replay";
 
 const ROW = 64;
 const GAP = 16;
@@ -68,7 +69,7 @@ function CoalitionBody({ data }: { data: PactRecord }) {
                   <li key={m.ensName} className="flex items-center gap-3" style={{ height: ROW }}>
                     <AgentAvatar role="buyer" index={mi} />
                     <div className="min-w-0">
-                      <p className="truncate text-[14px] font-semibold text-ink">{m.ensName}</p>
+                      <p className="truncate text-[14px] font-semibold text-ink">{displayActor(m.ensName)}</p>
                       <p className="text-[12px] text-ink-muted tabular-nums">
                         {formatUsdc(budget)} budget, {m.deposited ? "paid in" : coalition.state === CoalitionState.Expired ? "never paid in" : "not paid in yet"}
                       </p>

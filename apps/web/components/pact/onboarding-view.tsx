@@ -10,6 +10,7 @@ import { hashscanTopicUrl } from "@/lib/hcs";
 import { shortId, STATE_LABEL } from "@/lib/pact-data";
 import { PUBLIC_AGENTS, PUBLIC_ENV } from "@/lib/public-env";
 import { useEnsStatus } from "@/lib/use-ens-status";
+import { displayActor } from "@/lib/replay";
 import { usePactData } from "@/lib/use-pact-data";
 
 const REPO = "https://github.com/25Pradnyesh/PACT";
@@ -162,7 +163,7 @@ export function OnboardingView() {
                 <dl>
                   {intents.map(({ sequenceNumber, message }) =>
                     message.type === "INTENT" ? (
-                      <Row key={sequenceNumber} label={message.actor} value={`${formatUsdc(message.data.maxBudgetUsdc)} max, ${message.data.lots} ${message.data.lots === 1 ? "lot" : "lots"}`} />
+                      <Row key={sequenceNumber} label={displayActor(message.actor)} value={`${formatUsdc(message.data.maxBudgetUsdc)} max, ${message.data.lots} ${message.data.lots === 1 ? "lot" : "lots"}`} />
                     ) : null,
                   )}
                 </dl>

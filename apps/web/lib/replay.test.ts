@@ -127,6 +127,6 @@ describe("actor names", () => {
     const { nice } = await import("./replay");
     expect(nice("buyer-b.pactdemo.eth")).toBe("Buyer B");
     expect(nice("treasury.pactdemo.eth")).toBe("Treasury");
-    expect(nice("0x1234567890abcdef1234567890abcdef12345678")).toBe("Wallet 0x1234…5678");
+    expect(nice("0x1234567890abcdef1234567890abcdef12345678")).toBe("Guest wallet");
   });
 });
